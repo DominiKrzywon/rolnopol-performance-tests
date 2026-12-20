@@ -11,7 +11,8 @@
     "format:check": "prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "test:smoke": "node infrastructure/smoke.mjs"
+    "test:smoke": "node infrastructure/smoke.mjs",
+    "test:session": "node infrastructure/smoke.mjs session"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -24,7 +24,20 @@ function compose(...args) {
 
 try {
   compose('up', '--build', '--wait', '--wait-timeout', '90', 'rolnopol');
-  compose('run', '--rm', '--no-deps', 'k6');
+  if (process.argv[2] === 'session') {
+    compose(
+      'run',
+      '--rm',
+      '--no-deps',
+      '-e',
+      'K6_WEB_DASHBOARD_EXPORT=/results/session.html',
+      'k6',
+      'run',
+      '/tests/smoke/session.test.ts',
+    );
+  } else {
+    compose('run', '--rm', '--no-deps', 'k6');
+  }
 } finally {
   compose('down');
 }
