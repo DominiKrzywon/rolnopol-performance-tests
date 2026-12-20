@@ -1,0 +1,34 @@
+services:
+  rolnopol:
+    image: rolnopol-perf-local:224c68d
+    build:
+      context: ./results/build
+      dockerfile: ../../infrastructure/Dockerfile
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/v1/healthcheck').then(r=>r.json()).then(b=>process.exit(b.data?.status==='healthy'?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  k6:
+    image: grafana/k6:2.4.0
+    depends_on:
+      rolnopol:
+        condition: service_healthy
+    volumes:
+      - ./tests:/tests:ro
+      - ./results/smoke:/results
+    environment:
+      K6_WEB_DASHBOARD: 'true'
+      K6_WEB_DASHBOARD_PORT: '-1'
+      K6_WEB_DASHBOARD_PERIOD: 1s
+      K6_WEB_DASHBOARD_EXPORT: /results/report.html
+    command: run /tests/smoke/healthcheck.test.ts
+networks:
+  default:
+    internal: true

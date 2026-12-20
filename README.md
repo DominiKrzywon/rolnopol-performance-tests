@@ -1,0 +1,39 @@
+# Rolnopol Performance Tests
+
+A k6 and TypeScript project for testing a dedicated Rolnopol instance. Target only isolated local or CI environments.
+
+## Requirements
+
+- Node.js 26 and npm
+- Docker with a running engine
+
+## Verify the toolchain
+
+```powershell
+npm ci
+npm run lint
+npm run format:check
+npm run typecheck
+docker run --rm --mount "type=bind,source=$($PWD.Path),target=/workspace,readonly" grafana/k6:2.4.0 run /workspace/src/k6-runtime.ts
+```
+
+The k6 script runs one virtual user and one iteration without making HTTP requests. It verifies the TypeScript runtime inside the pinned k6 image.
+
+## PERF-001 — Application health check
+
+Start Docker Desktop with Linux containers. Keep a Git clone of Rolnopol at
+`../rolnopol-app/rolnopol` or set `ROLNOPOL_REPO` to its absolute path.
+
+```powershell
+npm run test:smoke
+```
+
+The runner builds Rolnopol 1.128.0 from commit `224c68d` using Git archive.
+Compose starts the application on an internal network and waits for readiness.
+One k6 virtual user requests `GET /api/v1/healthcheck` five times with a one-second
+pause after each request. All five iterations must finish, all HTTP requests must
+succeed, and each response must return HTTP 200 and a healthy JSON payload.
+
+Compose removes the containers and network after execution. Each run writes
+`results/smoke/report.html` and `results/smoke/summary.json`. Run one test at a
+time in this checkout because the report paths are shared.
