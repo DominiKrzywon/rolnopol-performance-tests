@@ -6,6 +6,7 @@ import { createAccount } from '../support/accounts.ts';
 import { jsonField } from '../support/json.ts';
 import { jsonSummary } from '../support/summary.ts';
 import { users } from './options.ts';
+import { getFinancialAccount } from '../api/financial.api.ts';
 export { sessionOptions as options } from './options.ts';
 
 export function setup() {
@@ -65,6 +66,16 @@ export default function (accounts: ReturnType<typeof setup>) {
       'marketplace: status is 200': (r) => r.status === 200,
       'marketplace: offers is an array': (r) =>
         Array.isArray(jsonField(r, 'data.offers')),
+    });
+  });
+
+  group('PERF-005 | Read financial account', () => {
+    const response = getFinancialAccount(sessionToken);
+
+    check(response, {
+      'financial: status is 200': (r) => r.status === 200,
+      'financial: balance is a valid number': (r) =>
+        Number.isFinite(jsonField(r, 'data.account.balance')),
     });
   });
 }

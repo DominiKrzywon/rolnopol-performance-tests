@@ -1,18 +1,14 @@
-import { describe } from '../vendor/k6chai.js';
-import { healthcheck } from '../support/api.ts';
-import { checkHealth } from '../support/checks.ts';
-import { jsonSummary } from '../support/summary.ts';
-export { healthOptions as options } from './options.ts';
+import { getHealth } from '../api/health.api.ts';
+import { check, group } from 'k6';
+import { jsonField } from '../support/json.ts';
 
 // PERF-001
-export default function () {
-  describe('PERF-001 | Check application health', () => {
-    checkHealth(healthcheck());
-    
+
+group('PERF-001 | Check application health', () => {
+  const response = getHealth();
+
+  check(response, {
+    'HTTP status': (r) => r.status === 200,
+    'healthy data': (r) => jsonField(r, 'data.status') === 'healthy',
   });
-
-}
-
-export function handleSummary(data: unknown) {
-  return jsonSummary('summary', data);
-}
+});
