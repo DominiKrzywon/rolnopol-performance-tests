@@ -2,6 +2,8 @@
 
 A k6 and TypeScript project for testing a dedicated Rolnopol instance. Target only isolated local or CI environments.
 
+See the [learning roadmap and current checkpoint](docs/ROADMAP.md) to resume work.
+
 ## Requirements
 
 - Node.js 26 and npm
