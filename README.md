@@ -42,15 +42,24 @@ time in this checkout because the report paths are shared.
 
 Run `npm run test:session` with the same prerequisites as PERF-001.
 
-The setup function registers two accounts. Each virtual user logs in once and
-keeps its own bearer token for three iterations. Every iteration reads the
+The setup function registers four accounts. Each virtual user logs in once and
+keeps its own bearer token for five iterations. Every iteration reads the
 profile and marketplace offers, then pauses for one second.
 
-Expect six iterations and sixteen HTTP requests including registration.
+Expect 20 iterations and 48 HTTP requests including registration.
 Checks verify the session, profile ownership and offer count. Thresholds require
-all checks to pass, zero HTTP failures, six completed iterations, two logins,
-six profile reads and six marketplace reads. The operation tags distinguish
+all checks to pass, zero HTTP failures, 20 completed iterations, four logins,
+20 profile reads and 20 marketplace reads. The operation tags distinguish
 these requests from setup traffic.
 
 Open `results/smoke/session.html` for the dashboard or inspect
 `results/smoke/session.json` for counters and threshold results.
+
+## Editing a scenario
+
+Start with the user journey in `tests/smoke/*.test.ts`. Adjust load and
+thresholds in `tests/smoke/options.ts`. Under `tests/support/`, edit `api.ts`
+for HTTP details, `checks.ts` for response expectations, `accounts.ts` for
+registration and `summary.ts` for JSON output.
+
+Use the repository skill `$rolnopol-k6` to create or refactor a scenario.
