@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 3 — finish the smoke suite.** The next task is to restore PERF-001 and verify both entry points. Work through one stage per conversation unless the learner chooses a different scope.
+**Resume at Stage 4 — verify data reset.** Compare user counts before registration, after registration and after recreation. Work through one stage per conversation unless the learner chooses a different scope.
 
 ## Start a session
 
@@ -10,27 +10,17 @@
 
 ## Current checkpoint
 
-- Stages 0–1 complete. Application audit, TypeScript, k6, ESLint, Prettier and Docker tooling are in place. The project is independent of the Playwright suite.
-- Stage 2 needs a regression fix. The current health script calls `group` at module scope. Type checking alone misses the k6 lifecycle error.
-- Stage 3 is in progress. PERF-002 through PERF-005 cover login, profile, marketplace and financial account. The last local session run completed 20 iterations, 68 requests and 136 successful checks. All 20 financial reads passed the count threshold. The snapshot includes local changes on top of `a6a6a65`.
-- Stage 4 is partly implemented. The runner builds Rolnopol 1.128.0 from `224c68d` using Git archive, waits for readiness and tears down the internal Compose network. See [setup instructions](../README.md).
+- Stages 0–3 complete. PERF-001 through PERF-005 passed. Health now runs in the VU function, pauses outside the group and exports its own summary. The financial API module and VS Code settings are tracked.
+- Local verification on 2026-12-21 used Rolnopol 1.128.0 (`224c68d`), tests `d407373` plus the local health fix, Node 26.14.0, k6 2.4.0 and Docker 29.10.2 on an internal Compose network. Docker reported 12 CPUs and 16,700,407,808 bytes of memory shared across workloads. Compose sets no per-service limits.
+- Type checking, lint and formatting passed. Both npm test commands exited 0 with fresh JSON and HTML reports and all thresholds passing. Health ran 1 VU × 5 iterations with 5 requests and 10 successful checks. Average group duration was 2.23 ms and average iteration duration was 1002.86 ms with a one-second pause.
+- Browsing ran twice on separate instances with 4 VUs × 5 iterations. Both runs completed 20 iterations, 68 requests and 136 successful checks with no HTTP failures. Each included four registrations, four logins and 20 reads each of profile, offers and financial account.
 
-### Finish Stage 3
+### Finish Stage 4
 
-- [ ] Restore `export default function` around the group in `tests/smoke/healthcheck.test.ts`. Re-export `healthOptions as options`, restore the documented one-second pause and export `handleSummary` using `jsonSummary('summary', data)`.
-- [ ] Run the commands below from the repository root with Docker Desktop running. Run the suites sequentially. Check exit codes, report timestamps, counters and every threshold.
-- [ ] Verify PERF-001 with one VU, five requests, ten successful checks and a fresh `results/smoke/summary.json`.
-- [ ] Verify browsing with four VUs and five iterations each. Four registrations plus four logins plus 20 reads each of profile, offers and financial account give 68 HTTP requests and 136 checks. Inspect `results/smoke/session.json` and both HTML reports.
-- [ ] Update README, TEST_PLAN and TEST_CASES to include the financial read and replace the old 48-request / 96-check totals. Mark PERF-005 complete after verification.
-- [ ] Check that the new financial API file and project editor settings are included when preparing the next commit.
-
-```powershell
-npm run typecheck
-npm run lint
-npm run format:check
-npm run test:smoke
-npm run test:session
-```
+- [x] Verify clean startup, readiness and repeatable session counts with `npm run test:session` twice. Archive reports between runs.
+- [x] Verify failure cleanup. A temporary Compose override pointed k6 at a missing script after readiness. The runner exited 1 and left no smoke containers or networks.
+- [ ] Verify data reset directly. Compare the user count in the running app before and after registration and on a fresh instance. Record counts only. Matching request totals alone cannot prove reset.
+- [ ] Document JSON storage and applicable rate limits from the pinned application revision before designing average load.
 
 ## Next stages
 

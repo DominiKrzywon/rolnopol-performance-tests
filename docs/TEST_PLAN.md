@@ -13,8 +13,8 @@ for installation, local paths and run commands.
 
 - Health uses one VU and five shared iterations. Each sends one request and sleeps one second.
 - Browsing uses four VUs with five iterations each and a one-minute scenario cap.
-  Setup creates four accounts. Each VU logs in once, reads its profile and the
-  offers list every iteration, with no added delay. Setup traffic contributes
+  Setup creates four accounts. Each VU logs in once, reads its profile, the
+  offers list and its financial account every iteration, with no added delay. Setup traffic contributes
   to HTTP totals. Compose readiness probes run outside k6.
 
 The closed workload allows response time to influence throughput. Treat these

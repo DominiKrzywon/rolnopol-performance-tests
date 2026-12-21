@@ -10,12 +10,8 @@ The health report is `summary.json`. Authenticated cases share `session.json`.
 | PERF-002 | POST /login             | HTTP 200 and a non-empty session token per VU |     4 |               2 |
 | PERF-003 | GET /users/profile      | HTTP 200 and the current account email        |    20 |               2 |
 | PERF-004 | GET /marketplace/offers | HTTP 200 and an offers array                  |    20 |               2 |
+| PERF-005 | GET /financial/account  | HTTP 200 and a finite numeric balance, even 0 |    20 |               2 |
 
-All routes use `/api/v1`. Health expects 10 checks across five requests. Browsing expects 96 checks across 48 requests including setup.
-
-## Learner exercise — PERF-005
-
-Extend the authenticated journey with one GET `/financial/account` per iteration.
-Use the existing session and verify HTTP 200 and a finite numeric balance (including zero). Predict
-the new request and check counts before running. Add the operation threshold
-and update the table after verification. This exercise is pending.
+All routes use `/api/v1`. Health expects 10 checks across five requests.
+Browsing expects 4 registrations, 4 logins and 20 reads of each of three resources
+for a total of 68 requests and 136 checks.
