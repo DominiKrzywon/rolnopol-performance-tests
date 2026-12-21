@@ -1,0 +1,29 @@
+# Project decisions
+
+## Keep assertions in tests and export HTTP functions from API modules
+
+**Accepted.** Each `*.test.ts` file owns the user journey and its assertions.
+Keep the request and its `check(...)` call together in the corresponding
+`group` block, including registration checks in `setup()`. The reader should
+see the expected HTTP status and business outcome in one place.
+
+Export request functions from `tests/api/<domain>.api.ts` and import them in the
+test. Each function sends one request and returns the raw k6 response. The
+module owns the URL, method, headers, payload encoding, timeout and operation
+tag. Keep expected values, success decisions and assertions in the test.
+
+Shared functions may prepare account data or safely parse a response. The
+test decides how to validate the result and when to skip a dependent request.
+Keep workload settings and aggregate thresholds in `tests/smoke/options.ts`.
+
+## Native k6 groups and checks
+
+**Accepted.** Use `group` for a named operation and default to two predicates per request, one for HTTP status and one for the business result. Add another check only when it detects a distinct failure relevant to the workload. Detailed schema checks belong in the functional suite. Native k6 emits a result for each predicate and requires no external assertion bundle. Keep latency criteria in thresholds.
+
+```ts
+check(response, {
+  'profile: status is 200': (r) => r.status === 200,
+  'profile: email is correct': (r) =>
+    jsonField(r, 'data.email') === account.email,
+});
+```
