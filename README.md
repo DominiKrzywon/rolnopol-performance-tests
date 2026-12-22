@@ -58,6 +58,17 @@ these requests from setup traffic.
 Open `results/smoke/session.html` for the dashboard or inspect
 `results/smoke/session.json` for counters and threshold results.
 
+## Paced browsing
+
+Run `npm run test:load` with the same local Docker prerequisites as smoke.
+The runner creates a dedicated app and writes `results/load/browsing.json`
+and `results/load/browsing.html`. Archive both before repeating a run.
+
+Two VUs repeat PERF-003 through PERF-005 for one minute after signing in
+once each. Each VU sleeps three seconds after each round. The model is a
+first experiment with assumed pacing. See the [test plan](docs/TEST_PLAN.md)
+for how to interpret the measured rate.
+
 ## Editing a scenario
 
 Read the [test plan](docs/TEST_PLAN.md) and [case catalog](docs/TEST_CASES.md).

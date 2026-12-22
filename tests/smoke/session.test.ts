@@ -10,7 +10,11 @@ import { getFinancialAccount } from '../api/financial.api.ts';
 export { sessionOptions as options } from './options.ts';
 
 export function setup() {
-  return Array.from({ length: users }, (_, index) => {
+  return registerAccounts(users);
+}
+
+export function registerAccounts(count: number) {
+  return Array.from({ length: count }, (_, index) => {
     const account = createAccount(index);
     const created = group('Setup | Register account', () => {
       const response = registerUser(account);

@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 4 — verify data reset.** Compare user counts before registration, after registration and after recreation. Work through one stage per conversation unless the learner chooses a different scope.
+**Resume at Stage 5 — average load.** Compare the verified closed model with a bounded arrival-rate scenario. Keep PERF-006 separate for this comparison. Work through one stage per conversation unless the learner chooses a different scope.
 
 ## Start a session
 
@@ -15,12 +15,17 @@
 - Type checking, lint and formatting passed. Both npm test commands exited 0 with fresh JSON and HTML reports and all thresholds passing. Health ran 1 VU × 5 iterations with 5 requests and 10 successful checks. Average group duration was 2.23 ms and average iteration duration was 1002.86 ms with a one-second pause.
 - Browsing ran twice on separate instances with 4 VUs × 5 iterations. Both runs completed 20 iterations, 68 requests and 136 successful checks with no HTTP failures. Each included four registrations, four logins and 20 reads each of profile, offers and financial account.
 
-### Finish Stage 4
+### Stage 4 complete
 
 - [x] Verify clean startup, readiness and repeatable session counts with `npm run test:session` twice. Archive reports between runs.
 - [x] Verify failure cleanup. A temporary Compose override pointed k6 at a missing script after readiness. The runner exited 1 and left no smoke containers or networks.
-- [ ] Verify data reset directly. Compare the user count in the running app before and after registration and on a fresh instance. Record counts only. Matching request totals alone cannot prove reset.
-- [ ] Document JSON storage and applicable rate limits from the pinned application revision before designing average load.
+- [x] On 2026-12-22, `npm run test:reset` read 18 → 22 → 18 users from the container JSON file across registration and recreation. Local internal Docker Compose, Rolnopol 1.128.0 (224c68d), k6 2.4.0, tests 372b444 plus local reset runner, 4 VUs × 5 iterations. Both counts are now asserted automatically. A simulated 18 → 22 → 22 failed with exit code 1.
+- [x] Documented storage and rate limits in TEST_PLAN.md.
+
+### Stage 5 in progress
+
+- Local Docker 29.10.2, internal Compose network, Rolnopol 1.128.0 (224c68d), k6 2.4.0, tests 372b444 plus local reset and paced browsing changes. The first `npm run test:load` used 2 constant VUs for 60 s with a 3 s pause. All thresholds passed with 40 completed iterations, zero interruptions, 120 reads, two registrations, two logins and 248 successful checks. Total duration including setup and finish was 67.37 s (1.84 HTTP requests/s). Treat this as a workload check only.
+- Keep the same three reads when comparing executors. Account for pacing, per-VU authentication and dropped iterations. Review the model with the learner before adding transaction history.
 
 ## Next stages
 

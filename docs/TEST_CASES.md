@@ -15,3 +15,7 @@ The health report is `summary.json`. Authenticated cases share `session.json`.
 All routes use `/api/v1`. Health expects 10 checks across five requests.
 Browsing expects 4 registrations, 4 logins and 20 reads of each of three resources
 for a total of 68 requests and 136 checks.
+
+The paced load run reuses PERF-002 through PERF-005 with two registrations,
+two logins and one read per resource per iteration. Its counts depend on
+response times. See [the closed workload experiment](TEST_PLAN.md#closed-workload-experiment).

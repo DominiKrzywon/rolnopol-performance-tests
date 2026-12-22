@@ -12,7 +12,9 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "test:smoke": "node infrastructure/smoke.mjs",
-    "test:session": "node infrastructure/smoke.mjs session"
+    "test:session": "node infrastructure/smoke.mjs session",
+    "test:reset": "node infrastructure/smoke.mjs reset",
+    "test:load": "node infrastructure/smoke.mjs load"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
