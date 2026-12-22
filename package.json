@@ -14,7 +14,8 @@
     "test:smoke": "node infrastructure/smoke.mjs",
     "test:session": "node infrastructure/smoke.mjs session",
     "test:reset": "node infrastructure/smoke.mjs reset",
-    "test:load": "node infrastructure/smoke.mjs load"
+    "test:load": "node infrastructure/smoke.mjs load",
+    "test:arrival": "node infrastructure/smoke.mjs arrival"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

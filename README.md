@@ -40,19 +40,19 @@ Compose removes the containers and network after execution. Each run writes
 `results/smoke/report.html` and `results/smoke/summary.json`. Run one test at a
 time in this checkout because the report paths are shared.
 
-## PERF-002 to PERF-005 — Authenticated browsing
+## PERF-002 to PERF-006 — Authenticated browsing
 
 Run `npm run test:session` with the same prerequisites as PERF-001.
 
 The setup function registers four accounts. Each virtual user logs in once and
 keeps its own bearer token for five iterations. Every iteration reads the
-profile, marketplace offers and financial account, with no added delay.
+profile, marketplace offers, financial account and transaction history, with no added delay.
 
-Expect 20 iterations and 68 HTTP requests including registration.
+Expect 20 iterations and 88 HTTP requests including registration.
 Checks verify the session, profile ownership, the offers array and a finite
-numeric balance (including zero). Thresholds require
+numeric balance (including zero). History must return an array, which may be empty. Thresholds require
 all checks to pass, zero HTTP failures, 20 completed iterations, four logins,
-20 profile reads, 20 marketplace reads and 20 financial account reads. The operation tags distinguish
+20 reads each of profile, offers, financial account and transaction history. The operation tags distinguish
 these requests from setup traffic.
 
 Open `results/smoke/session.html` for the dashboard or inspect
@@ -69,15 +69,20 @@ once each. Each VU sleeps three seconds after each round. The model is a
 first experiment with assumed pacing. See the [test plan](docs/TEST_PLAN.md)
 for how to interpret the measured rate.
 
+Run `npm run test:arrival` separately to schedule two iterations every three
+seconds for one minute. Compare `results/load/arrival.json` and
+`results/load/arrival.html` with the browsing reports. Both runs use the
+same three reads. The arrival executor controls pacing without a final sleep.
+
 ## Editing a scenario
 
 Read the [test plan](docs/TEST_PLAN.md) and [case catalog](docs/TEST_CASES.md).
-Keep requests and expectations together in `tests/smoke/*.test.ts`. Export HTTP
-functions from `tests/api/<domain>.api.ts`. Adjust load in `tests/smoke/options.ts`.
+Keep requests and expectations together in the entry point or shared journey. Export HTTP
+functions from `tests/api/<domain>.api.ts`. Adjust load in the relevant suite options file.
 
 See the [coding standards](docs/CODING_STANDARDS.md), [decision log](docs/DECISION_LOG.md)
 and [project skills](docs/AGENT_SKILLS.md).
 
 ## Native k6 groups and checks
 
-Each request runs in a named `group` with two checks for HTTP status and the business outcome. Health produces 10 checks and browsing produces 136. A failed check records a metric and execution continues. The `checks` threshold requires all checks to pass. Registration failure stops setup and login failure skips protected requests for that VU. Inspect `root_group.groups` in the JSON summaries for details.
+Each request runs in a named `group` with two checks for HTTP status and the business outcome. Health produces 10 checks and session smoke produces 176. A failed check records a metric and execution continues. The `checks` threshold requires all checks to pass. Registration failure stops setup and login failure skips protected requests for that VU. Inspect `root_group.groups` in the JSON summaries for details.

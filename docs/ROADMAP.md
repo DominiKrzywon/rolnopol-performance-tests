@@ -1,11 +1,11 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 5 — average load.** Compare the verified closed model with a bounded arrival-rate scenario. Keep PERF-006 separate for this comparison. Work through one stage per conversation unless the learner chooses a different scope.
+**Resume at Stage 6 — monitoring.** Connect k6 to local Prometheus, then provision Grafana before increasing concurrency. Work through one stage per conversation unless the learner chooses a different scope.
 
 ## Start a session
 
 1. Read [AGENTS.md](../AGENTS.md), this checkpoint and the relevant [decisions](DECISION_LOG.md). Check `git status -sb` and the current files before relying on the snapshot below.
-2. Explain the goal and expected measurements in Polish. Agree which code the learner wants to write. Give hints and review their attempt. Keep project files in English.
+2. The agent explains the design in Polish, implements it and verifies the results. Walk the learner through the relevant code, trade-offs and evidence for review. Skip quizzes and leave exercises only by explicit agreement. Keep project files in English.
 3. Use the [case catalog](TEST_CASES.md) for scenario IDs, [test plan](TEST_PLAN.md) for verification, [coding standards](CODING_STANDARDS.md) for structure and [skills catalog](AGENT_SKILLS.md) for task-specific guidance.
 
 ## Current checkpoint
@@ -22,30 +22,32 @@
 - [x] On 2026-12-22, `npm run test:reset` read 18 → 22 → 18 users from the container JSON file across registration and recreation. Local internal Docker Compose, Rolnopol 1.128.0 (224c68d), k6 2.4.0, tests 372b444 plus local reset runner, 4 VUs × 5 iterations. Both counts are now asserted automatically. A simulated 18 → 22 → 22 failed with exit code 1.
 - [x] Documented storage and rate limits in TEST_PLAN.md.
 
-### Stage 5 in progress
+### Stage 5 complete
 
 - Local Docker 29.10.2, internal Compose network, Rolnopol 1.128.0 (224c68d), k6 2.4.0, tests 372b444 plus local reset and paced browsing changes. The first `npm run test:load` used 2 constant VUs for 60 s with a 3 s pause. All thresholds passed with 40 completed iterations, zero interruptions, 120 reads, two registrations, two logins and 248 successful checks. Total duration including setup and finish was 67.37 s (1.84 HTTP requests/s). Treat this as a workload check only.
-- Keep the same three reads when comparing executors. Account for pacing, per-VU authentication and dropped iterations. Review the model with the learner before adding transaction history.
+- On 2026-12-22, the same local setup (372b444 plus local arrival changes) ran npm run test:arrival with two preallocated VUs capped at two, 2 starts per 3 s for 60 s and 15 s graceful stop. Target 40 iterations, observed 41, zero dropped or interrupted. A start at the time boundary is plausible but unconfirmed. Two registrations, two logins and 123 reads yielded 127 requests, 254 successful checks and 1.923 HTTP requests/s including setup. All thresholds passed.
+
+- On 2026-12-22, local internal Compose (Docker 29.10.2), Rolnopol 1.128.0 (224c68d), k6 2.4.0 and tests 439af03 plus local journey and arrival changes passed all thresholds. Session smoke (4 VUs × 5) included 20 PERF-006 reads, 88 requests and 176 successful checks. The unchanged one-minute loads above reproduced 40 iterations / 124 requests / 248 checks (closed) and 41 / 127 / 254 (open, zero dropped). Both kept three reads per iteration.
 
 ## Next stages
 
-| Stage                         | Learning goal and work                                                                                                                                     | Completion evidence                                                                               |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| 4. Reproducible environment   | Verify clean startup, data reset, failure cleanup and repeatability. Document rate limits, JSON persistence and resource settings.                         | Two isolated runs with matching counts and a verified cleanup path.                               |
-| 5. Average load               | Model user journeys, pacing and think time. Compare closed VU and open arrival-rate executors. Include PERF-006 transaction history as a learner exercise. | A workload model with predicted and achieved rates, dropped iterations and explained differences. |
-| 6. Monitoring                 | Connect k6 to Prometheus and provision Grafana dashboards. Track endpoint latency, throughput, errors, VUs and application and generator resources.        | Recreate dashboards from Git and correlate one run with CPU, memory and network usage.            |
-| 7. GitHub Actions             | Automate quality checks and isolated smoke runs. Add bounded manual profiles, timeouts, cleanup, HTML/JSON artifacts and job summaries.                    | A passing run and a deliberate threshold failure that propagates to CI.                           |
-| 8. Stress and spike           | Increase load gradually and abruptly. Measure recovery and distinguish HTTP 429 responses from resource saturation.                                        | Compare observed limits, recovery time and generator headroom.                                    |
-| 9. Stateful workflows         | Prepare isolated buyers, sellers and transfer pairs. Model writes, data growth, token lifetime and cleanup.                                                | Repeatable purchase and transfer flows with verified business outcomes.                           |
-| 10. Mixed workload            | Combine reads and writes with documented traffic assumptions.                                                                                              | Compare planned and achieved operation shares and request rates.                                  |
-| 11. Soak and breakpoint       | Define resource budgets, stop conditions and longer observations.                                                                                          | Evidence of stability or degradation, with safe termination and cleanup.                          |
-| 12. Baselines and regressions | Repeat comparable runs, measure variance and assess hosted versus dedicated runners.                                                                       | Versioned run metadata, comparison rules and reviewed latency thresholds.                         |
-| 13. Portfolio                 | Publish selected verified results, diagrams and a diagnostic case study. Evaluate GitHub Pages.                                                            | Reproducible English walkthrough with measured evidence and limitations.                          |
-| 14. Optional AI               | Evaluate assisted interpretation against deterministic metrics and known cases.                                                                            | Document accuracy, costs and an opt-in workflow. Paid features stay disabled by default.          |
+| Stage                         | Learning goal and work                                                                                                                                       | Completion evidence                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| 4. Reproducible environment   | Verify clean startup, data reset, failure cleanup and repeatability. Document rate limits, JSON persistence and resource settings.                           | Two isolated runs with matching counts and a verified cleanup path.                               |
+| 5. Average load               | Model user journeys, pacing and think time. Compare closed VU and open arrival-rate executors. Include PERF-006 transaction history as a separate operation. | A workload model with predicted and achieved rates, dropped iterations and explained differences. |
+| 6. Monitoring                 | Connect k6 to Prometheus and provision Grafana dashboards. Track endpoint latency, throughput, errors, VUs and application and generator resources.          | Recreate dashboards from Git and correlate one run with CPU, memory and network usage.            |
+| 7. GitHub Actions             | Automate quality checks and isolated smoke runs. Add bounded manual profiles, timeouts, cleanup, HTML/JSON artifacts and job summaries.                      | A passing run and a deliberate threshold failure that propagates to CI.                           |
+| 8. Stress and spike           | Increase load gradually and abruptly. Measure recovery and distinguish HTTP 429 responses from resource saturation.                                          | Compare observed limits, recovery time and generator headroom.                                    |
+| 9. Stateful workflows         | Prepare isolated buyers, sellers and transfer pairs. Model writes, data growth, token lifetime and cleanup.                                                  | Repeatable purchase and transfer flows with verified business outcomes.                           |
+| 10. Mixed workload            | Combine reads and writes with documented traffic assumptions.                                                                                                | Compare planned and achieved operation shares and request rates.                                  |
+| 11. Soak and breakpoint       | Define resource budgets, stop conditions and longer observations.                                                                                            | Evidence of stability or degradation, with safe termination and cleanup.                          |
+| 12. Baselines and regressions | Repeat comparable runs, measure variance and assess hosted versus dedicated runners.                                                                         | Versioned run metadata, comparison rules and reviewed latency thresholds.                         |
+| 13. Portfolio                 | Publish selected verified results, diagrams and a diagnostic case study. Evaluate GitHub Pages.                                                              | Reproducible English walkthrough with measured evidence and limitations.                          |
+| 14. Optional AI               | Evaluate assisted interpretation against deterministic metrics and known cases.                                                                              | Document accuracy, costs and an opt-in workflow. Paid features stay disabled by default.          |
 
 ## Operating rules and handoff
 
 - Generate load only against dedicated local or CI instances. Keep heavy experiments manual and bounded. Use the committed app snapshot to isolate the learner's E2E data.
 - Keep native k6 groups and checks in tests. Export raw HTTP functions from domain modules. Default to status plus one business outcome. Derive deterministic counts from workload constants.
 - Treat smoke runs as correctness evidence. Record actual measurements with app and test revisions, environment and workload. Preserve reports before rerunning when comparisons matter.
-- At the end of each stage, update the resume line and checkpoint. Record completed IDs, verification results, open issues and the next concrete exercise. Keep the detailed history in Git. Summarize what changed, how to run it and what the learner practiced.
+- At the end of each stage, update the resume line and checkpoint. Record completed IDs, verification results, open issues and the next implementation step. Keep the detailed history in Git. Summarize what changed, how to run it and what the learner practiced.

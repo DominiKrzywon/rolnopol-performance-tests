@@ -1,5 +1,5 @@
 import { sleep } from 'k6';
-import browse, { registerAccounts } from '../smoke/session.test.ts';
+import { browse, registerAccounts } from '../journeys/browsing.ts';
 import { jsonSummary } from '../support/summary.ts';
 import { pauseSeconds, users } from './options.ts';
 export { browsingOptions as options } from './options.ts';

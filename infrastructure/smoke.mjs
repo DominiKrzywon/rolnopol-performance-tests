@@ -42,7 +42,9 @@ function countUsers() {
 }
 
 const reset = process.argv[2] === 'reset';
-const load = process.argv[2] === 'load';
+const arrival = process.argv[2] === 'arrival';
+const load = arrival || process.argv[2] === 'load';
+const report = arrival ? 'arrival' : 'browsing';
 if (load) mkdirSync('results/load', { recursive: true });
 if (reset) mkdirSync('results/smoke/reset', { recursive: true });
 
@@ -58,11 +60,11 @@ try {
       ...(reset ? ['-v', resolve('results/smoke/reset') + ':/results'] : []),
       '-e',
       load
-        ? 'K6_WEB_DASHBOARD_EXPORT=/results/browsing.html'
+        ? `K6_WEB_DASHBOARD_EXPORT=/results/${report}.html`
         : 'K6_WEB_DASHBOARD_EXPORT=/results/session.html',
       'k6',
       'run',
-      load ? '/tests/load/browsing.test.ts' : '/tests/smoke/session.test.ts',
+      load ? `/tests/load/${report}.test.ts` : '/tests/smoke/session.test.ts',
     );
     if (reset) {
       const after = countUsers();

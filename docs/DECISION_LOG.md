@@ -2,7 +2,7 @@
 
 ## Keep assertions in tests and export HTTP functions from API modules
 
-**Accepted.** Each `*.test.ts` file owns the user journey and its assertions.
+**Accepted.** Each entry point selects its journey. Shared steps and their assertions live together in `tests/journeys/browsing.ts` so suites can reuse login and reads without importing another entry point. Suite-specific steps stay in the entry point.
 Keep the request and its `check(...)` call together in the corresponding
 `group` block, including registration checks in `setup()`. The reader should
 see the expected HTTP status and business outcome in one place.
@@ -14,7 +14,7 @@ tag. Keep expected values, success decisions and assertions in the test.
 
 Shared functions may prepare account data or safely parse a response. The
 test decides how to validate the result and when to skip a dependent request.
-Keep workload settings and aggregate thresholds in `tests/smoke/options.ts`.
+Keep workload settings and aggregate thresholds in the relevant suite options file.
 
 ## Native k6 groups and checks
 

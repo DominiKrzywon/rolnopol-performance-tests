@@ -7,3 +7,10 @@ export function getFinancialAccount(token: string) {
     bearerParams(token, 'financialAccount'),
   );
 }
+
+export function getTransactionHistory(token: string) {
+  return http.get(
+    `${baseUrl}/financial/transactions`,
+    bearerParams(token, 'transactionHistory'),
+  );
+}

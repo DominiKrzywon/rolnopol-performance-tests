@@ -3,7 +3,7 @@
 ## Scenario ownership
 
 Keep each HTTP action and its expected outcome together in a named `group` block in
-`tests/smoke/*.test.ts`. Preserve the PERF ID and describe the user action in English.
+the suite entry point or its shared journey in `tests/journeys/`. Preserve the PERF ID and describe the user action in English.
 Use native `check` inside the test for the expected HTTP status and one business outcome. Use `jsonField` for safe selectors. Keep registration checks in `setup()`. Guard dependent requests explicitly because failed checks allow execution to continue. Use stable labels. Compare identities and secrets through boolean predicates to
 keep values out of report names. Avoid logging credentials, tokens and raw bodies.
 
@@ -19,7 +19,7 @@ Use relative imports with explicit extensions. Compose mounts the tests tree. No
 
 ## Workload and review
 
-Keep executors, thresholds and concurrency in `tests/smoke/options.ts`.
+Keep executors, thresholds and concurrency in the relevant suite options file.
 Derive exact counts from workload constants only for deterministic workloads.
 Keep pauses visible in the journey. When changing a scenario, update the
 [case catalog](TEST_CASES.md) and follow the [verification plan](TEST_PLAN.md).

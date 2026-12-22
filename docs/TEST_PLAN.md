@@ -14,7 +14,7 @@ for installation, local paths and run commands.
 - Health uses one VU and five shared iterations. Each sends one request and sleeps one second.
 - Browsing uses four VUs with five iterations each and a one-minute scenario cap.
   Setup creates four accounts. Each VU logs in once, reads its profile, the
-  offers list and its financial account every iteration, with no added delay. Setup traffic contributes
+  offers list, financial account and transaction history every iteration, with no added delay. Setup traffic contributes
   to HTTP totals. Compose readiness probes run outside k6.
 
 The closed workload allows response time to influence throughput. Treat these
@@ -44,11 +44,11 @@ restores the original count. The file lives in the container writable layer.
 A restart alone preserves that layer. Equal counts do not verify individual
 records. Reports go to `results/smoke/reset/`.
 
-At Rolnopol revision `224c68d`, the profile, offers and financial account
+At Rolnopol revision `224c68d`, the profile, offers, financial account and transaction history
 routes share the API limiter (100 requests per IP per 30 seconds).
 Registration and login use the auth limiter (1,000 per IP per 30 seconds).
 See `routes/v1/`, `api/limiters.js` and `data/settings.js` in the app.
-The default browsing run spends 60 API reads from one generator IP.
+Session smoke sends 80 API reads from one generator IP. The load models omit history to preserve the original three-read comparison.
 For a first paced experiment, two VUs with three reads and a three-second
 pause per iteration should stay around 60 reads per 30 seconds. Inspect
 HTTP 429 responses before interpreting throughput as application capacity.
@@ -71,3 +71,34 @@ failures. Review interrupted iterations and compare each read count with
 completed iterations. For a clean run expect 4 + 3 × iterations requests
 and twice as many checks. These are reconciliation rules for the observed
 iteration count. No fixed throughput or latency target has been agreed.
+
+## Open workload experiment
+
+Run `npm run test:arrival` separately. The executor schedules one start every
+1.5 seconds for 60 seconds, targeting 40 iterations and 120 reads. Two VUs
+are preallocated and capped at two to match the available accounts. Only
+VUs assigned work log in. The shared session function has no trailing sleep.
+
+Check zero dropped starts, zero interrupted iterations and one read per
+resource per completed iteration. Reconcile requests as two registrations
+plus observed logins plus three times completed iterations. Inspect the
+actual number of starts near the time boundary. Compare read counts over
+the scheduled minute separately from the overall HTTP rate including setup.
+
+Both load models allow up to 15 seconds to finish active iterations after
+scheduling stops. This is a local budget. Multiple sequential five-second
+timeouts can exceed it. Check the console for interruptions even when the
+dropped iteration threshold passes.
+
+## Planning higher concurrency
+
+After monitoring is available, start with a bounded manual ramp on the
+dedicated instance. Prepare accounts for peak concurrency and verify setup
+timeouts before increasing VUs. Keep a low-load recovery period after the peak.
+Record achieved request rates, HTTP 429 separately from 5xx, latency by
+operation, generator headroom and application CPU and memory.
+
+For example, ten VUs repeating three reads with a three-second pause could
+approach 300 reads per 30 seconds from one IP. This exceeds the shared limit
+of 100. Treat throttling as a rate-limit observation. A capacity claim needs
+separate evidence of saturation. Review stop conditions before each ramp.

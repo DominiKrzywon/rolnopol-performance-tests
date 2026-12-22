@@ -30,5 +30,6 @@ export const sessionOptions: Options = {
     'http_reqs{operation:profile}': [`count==${reads}`],
     'http_reqs{operation:offers}': [`count==${reads}`],
     'http_reqs{operation:financialAccount}': [`count==${reads}`],
+    'http_reqs{operation:transactionHistory}': [`count==${reads}`],
   },
 };
