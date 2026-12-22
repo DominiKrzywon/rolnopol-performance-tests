@@ -7,6 +7,9 @@
     "node": "26.x"
   },
   "scripts": {
+    "monitoring:up": "docker compose -f compose.monitoring.yaml up -d --wait",
+    "monitoring:down": "docker compose -f compose.monitoring.yaml down",
+    "test:monitor": "node infrastructure/smoke.mjs monitor",
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "format": "prettier --write .",

@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 6 — monitoring.** Connect k6 to local Prometheus, then provision Grafana before increasing concurrency. Work through one stage per conversation unless the learner chooses a different scope.
+**Resume at Stage 7 — GitHub Actions.** Start with quality checks and isolated smoke runs. Work through one stage per conversation unless the learner chooses a different scope.
 
 ## Start a session
 
@@ -28,6 +28,17 @@
 - On 2026-12-22, the same local setup (372b444 plus local arrival changes) ran npm run test:arrival with two preallocated VUs capped at two, 2 starts per 3 s for 60 s and 15 s graceful stop. Target 40 iterations, observed 41, zero dropped or interrupted. A start at the time boundary is plausible but unconfirmed. Two registrations, two logins and 123 reads yielded 127 requests, 254 successful checks and 1.923 HTTP requests/s including setup. All thresholds passed.
 
 - On 2026-12-22, local internal Compose (Docker 29.10.2), Rolnopol 1.128.0 (224c68d), k6 2.4.0 and tests 439af03 plus local journey and arrival changes passed all thresholds. Session smoke (4 VUs × 5) included 20 PERF-006 reads, 88 requests and 176 successful checks. The unchanged one-minute loads above reproduced 40 iterations / 124 requests / 248 checks (closed) and 41 / 127 / 254 (open, zero dropped). Both kept three reads per iteration.
+
+### Stage 6 complete
+
+- On 2026-12-22, tests d04f0d6 plus local monitoring changes ran against Rolnopol 1.128.0 (224c68d), Node 26.14.0, k6 2.4.0, Docker Desktop 29.10.2 (12 CPUs, 16,700,407,808 bytes shared, no service limits). Internal test and telemetry networks, Prometheus 3.5.1, Grafana 12.3.1, nginx 1.28.2, two-second scrape and push intervals.
+- Closed browsing-1797970918512 (2 VUs, 3 s pause) and open arrival-1797971029976 (2 starts per 3 s, cap 2 VUs) each ran for 60 s plus setup and completion. Both produced 40 iterations, 124 requests, 248 passing checks, no HTTP failures or interruptions and matching Prometheus counters. Zero dropped starts. Overall HTTP rates were 1.844 and 1.878/s respectively. Smoke and session passed with 5 and 88 requests.
+- Verified eight resource series per run and queried all 14 provisioned panels through the Grafana API after recreating the stack. The first run survived recreation. Sampled app / generator CPU peaks were 13.24 / 3.98% and 13.33 / 2.03% of one core. Approximate memory peaks were 122 / 20 MB and 73 / 20 MB. Peak outgoing 15 s rates were 6.33 / 2.74 and 6.44 / 3.29 kB/s.
+- In the closed run the highest cumulative profile p95 (11.39 ms at about 44 s) preceded the sampled app CPU maximum (53 s). No evidence that CPU caused the latency change. This validates telemetry only. Monitoring overhead and regression budgets remain unmeasured. See [monitoring limitations](TEST_PLAN.md#monitoring).
+
+- Dashboard follow-up on 2026-12-22 with the same local setup, versions and workloads (d04f0d6 plus monitoring and dashboard changes). Both browsing-1797971780515 and arrival-1797971857165 recorded 40 iterations, 124 requests, 248 passing checks and zero HTTP failures. No dropped starts. Verified the new bar gauges and the four-run Prometheus table in Chrome. The dashboard now has 16 panels. Browser verification overlapped the second test, so avoid using its timings as a baseline.
+
+- Local monitoring now retains 30 days. The [Prometheus console](http://127.0.0.1:9090/consoles/endpoints.html) filters by operation and run. All four existing runs survived the retention change.
 
 ## Next stages
 

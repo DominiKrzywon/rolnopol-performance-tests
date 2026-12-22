@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rolnopol · Endpoint explorer</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #10151d;
+        color: #eef3fc;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1080px;
+        margin: auto;
+        padding: 5vh 4%;
+      }
+      header,
+      .filters,
+      nav,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        color: #ff9968;
+        letter-spacing: 2px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      h1 {
+        font-size: clamp(28px, 5vw, 42px);
+        letter-spacing: -1px;
+        margin: 26px 0;
+      }
+      a {
+        color: #8acbff;
+        letter-spacing: normal;
+      }
+      section {
+        padding: 22px;
+        background: #19222f;
+        border: 1px solid #334053;
+        border-radius: 14px;
+      }
+      label {
+        flex: 1 1 270px;
+        color: #b9c9dd;
+        font-size: 14px;
+        min-width: 0;
+      }
+      select,
+      button {
+        background: #10151d;
+        border: 1px solid #42536a;
+        border-radius: 7px;
+        color: inherit;
+        font: inherit;
+        padding: 10px 14px;
+        cursor: pointer;
+      }
+      select {
+        display: block;
+        width: 100%;
+        margin-top: 7px;
+        color: white;
+        font-size: 16px;
+      }
+      nav {
+        justify-content: flex-start;
+        margin-top: 22px;
+        gap: 8px;
+      }
+      button:hover,
+      select:hover {
+        border-color: #86dace;
+      }
+      [aria-pressed='true'] {
+        background: #86e2d4;
+        color: #071e23;
+        font-weight: 600;
+      }
+      p,
+      footer {
+        color: #acbdd2;
+        font-size: 14px;
+      }
+      .scroll {
+        overflow: auto;
+        max-height: 54vh;
+      }
+      table {
+        width: 100%;
+        white-space: nowrap;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 13px 10px;
+        border-bottom: 1px solid #2c394b;
+      }
+      th {
+        background: #19222f;
+        position: sticky;
+        top: 0;
+        color: #b8c8db;
+        font-size: 13px;
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+        color: #86e2d4;
+        font-weight: 600;
+      }
+      footer {
+        margin-top: 22px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        ROLNOPOL / PROMETHEUS
+        <a
+          href="http://127.0.0.1:3001/d/rolnopol/rolnopol?from=now-30d&amp;to=now"
+          >Grafana ↗</a
+        >
+      </header>
+      <h1>Endpoint explorer</h1>
+      <section>
+        <div class="filters">
+          <label
+            >Endpoint<select id="endpoint">
+              <option value="">All endpoints</option>
+            </select></label
+          >
+          <label
+            >Run<select id="run">
+              <option value="">All runs</option>
+            </select></label
+          >
+        </div>
+        <nav aria-label="Metric">
+          <button value="requests">Requests</button>
+          <button value="status">HTTP status</button>
+          <button value="p50">p50</button>
+          <button value="p90">p90</button>
+          <button value="p95">p95</button>
+          <button value="p99">p99</button>
+        </nav>
+      </section>
+      <p id="info" role="status">Loading…</p>
+      <div class="scroll">
+        <table>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <footer>
+        <span>Last 30 days · Times shown in local time</span
+        ><button id="refresh">Refresh</button
+        ><a id="query">Open in Prometheus ↗</a>
+      </footer>
+    </main>
+    <script>
+      const find = (selector) => document.querySelector(selector);
+      const endpoint = find('#endpoint');
+      const run = find('#run');
+      const info = find('#info');
+      const count = 'k6_http_reqs_total';
+      const buttons = document.querySelectorAll('nav button');
+      const params = new URLSearchParams(location.search);
+      let metric =
+        Array.from(buttons).find((b) => b.value === params.get('metric'))
+          ?.value || 'requests';
+      let revision = 0;
+
+      async function query(expression) {
+        const response = await fetch(
+          '/api/v1/query?' + new URLSearchParams({ query: expression }),
+        );
+        const result = await response.json();
+        if (result.status !== 'success') throw new Error(result.error);
+        return result.data.result;
+      }
+
+      function time(id) {
+        return Number(id.split('-').at(-1));
+      }
+
+      function options(select, choices, selected) {
+        select.length = 1;
+        for (const [value, label] of choices)
+          select.add(new Option(label, value));
+        select.value = choices.has(selected) ? selected : '';
+      }
+
+      function row(parent, values, tag) {
+        const tr = parent.insertRow();
+        for (const value of values) {
+          const cell = document.createElement(tag);
+          cell.textContent = value;
+          tr.append(cell);
+        }
+      }
+
+      async function render() {
+        const current = ++revision;
+        for (const button of buttons)
+          button.setAttribute('aria-pressed', button.value === metric);
+        const filters = ['testid!=""', 'operation!=""'];
+        if (endpoint.value)
+          filters.push('operation=' + JSON.stringify(endpoint.value));
+        if (run.value) filters.push('testid=' + JSON.stringify(run.value));
+        const latency = metric.startsWith('p');
+        const name = latency ? 'k6_http_req_duration_' + metric : count;
+        const samples =
+          'last_over_time(' + name + '{' + filters.join(',') + '}[30d])';
+        const labels =
+          metric === 'requests'
+            ? 'testid, operation'
+            : 'testid, operation, status';
+        const expr = latency
+          ? '1000 * ' + samples
+          : 'sum by (' + labels + ') (' + samples + ')';
+        find('#query').href =
+          '/query?' +
+          new URLSearchParams({ 'g0.expr': expr, 'g0.tab': 'table' });
+        history.replaceState(
+          null,
+          '',
+          '?' +
+            new URLSearchParams({
+              operation: endpoint.value,
+              run: run.value,
+              metric,
+            }),
+        );
+        info.textContent = 'Loading…';
+        const head = find('thead'),
+          body = find('tbody');
+        head.replaceChildren();
+        body.replaceChildren();
+        try {
+          const data = await query(expr);
+          if (revision !== current) return;
+          if (!data.length) {
+            info.textContent =
+              'No samples for these filters. Try another run or endpoint.';
+            return;
+          }
+          const status = metric !== 'requests';
+          row(
+            head,
+            [
+              'Run',
+              'Operation',
+              ...(status ? ['HTTP'] : []),
+              latency ? metric + ' (ms)' : 'Requests',
+            ],
+            'th',
+          );
+          data.sort(
+            (a, b) =>
+              time(b.metric.testid) - time(a.metric.testid) ||
+              a.metric.operation.localeCompare(b.metric.operation),
+          );
+          for (const { metric: m, value } of data) {
+            row(
+              body,
+              [
+                m.testid,
+                m.operation,
+                ...(status ? [m.status || '—'] : []),
+                latency ? Number(value[1]).toFixed(2) : value[1],
+              ],
+              'td',
+            );
+          }
+          info.textContent = latency
+            ? 'Latest percentile per run and HTTP status. Values are not averaged across runs.'
+            : data.reduce((sum, item) => sum + Number(item.value[1]), 0) +
+              ' requests across the selected runs';
+        } catch (error) {
+          if (current === revision) info.textContent = error.message;
+        }
+      }
+
+      async function refresh() {
+        const selected = new URLSearchParams(location.search);
+        try {
+          const data = await query(
+            'last_over_time(k6_http_reqs_total{testid!="",operation!=""}[30d])',
+          );
+          const operations = new Map(),
+            runs = new Map();
+          data.sort((a, b) => time(b.metric.testid) - time(a.metric.testid));
+          for (const { metric: m } of data) {
+            operations.set(
+              m.operation,
+              m.method + ' ' + new URL(m.url, location.origin).pathname,
+            );
+            runs.set(
+              m.testid,
+              m.testid.split('-')[0] +
+                ' · ' +
+                new Date(time(m.testid)).toLocaleString(),
+            );
+          }
+          options(endpoint, operations, selected.get('operation'));
+          options(run, runs, selected.get('run'));
+          await render();
+        } catch (error) {
+          info.textContent = error.message;
+        }
+      }
+      for (const button of buttons)
+        button.onclick = () => {
+          metric = button.value;
+          render();
+        };
+      endpoint.onchange = run.onchange = render;
+      find('#refresh').onclick = refresh;
+      refresh();
+    </script>
+  </body>
+</html>

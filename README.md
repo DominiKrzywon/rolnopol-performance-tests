@@ -74,6 +74,42 @@ seconds for one minute. Compare `results/load/arrival.json` and
 `results/load/arrival.html` with the browsing reports. Both runs use the
 same three reads. The arrival executor controls pacing without a final sleep.
 
+## Local monitoring
+
+Start Docker Desktop and run one workload at a time.
+
+```powershell
+npm run monitoring:up
+npm run test:monitor
+npm run test:monitor -- arrival
+```
+
+Follow the printed Grafana link to zoom in on the test. For older runs, open
+[Grafana](http://127.0.0.1:3001/d/rolnopol/rolnopol?from=now-30d&to=now),
+set the time range first, then select **Run**. The first four panels show
+the latest read percentiles in the window. Registration and login use a
+separate scale. The 30-day request panel includes all runs.
+
+Open [Endpoint explorer](http://127.0.0.1:9090/consoles/endpoints.html)
+directly or use **Explore endpoints** in Grafana. Choose an endpoint, a run
+and a metric. **Refresh** discovers new runs. **Open in Prometheus** shows
+the generated query. Bookmark the current URL to keep the selection.
+Only operations exported by monitored tests appear. Each percentile is the
+latest cumulative value per series in the window, shown in milliseconds.
+
+In [Prometheus](http://127.0.0.1:9090/query), enter the following in **Query**
+and press **Execute** in table mode to see totals from the last 30 days.
+
+```promql
+sum by (testid) (last_over_time(k6_http_reqs_total[30d]))
+```
+
+Prometheus stores samples for 30 days in the local Docker volume.
+Each run gets its own JSON and HTML in `results/monitor/<testid>/`.
+Use `npm run monitoring:down` to stop the stack and retain the metrics volume.
+The ordinary smoke and load commands work independently of monitoring.
+See the [verification notes](docs/TEST_PLAN.md#monitoring) for interpretation.
+
 ## Editing a scenario
 
 Read the [test plan](docs/TEST_PLAN.md) and [case catalog](docs/TEST_CASES.md).

@@ -4,6 +4,13 @@ import { resolve } from 'node:path';
 import process from 'node:process';
 import { users } from '../tests/smoke/options.ts';
 import { checkCounts } from './check-counts.mjs';
+import { monitor } from './monitor.mjs';
+
+const monitored = process.argv[2] === 'monitor';
+const project = 'rolnopol-smoke-' + process.pid;
+const composeArgs = ['compose', '-p', project];
+if (monitored)
+  composeArgs.push('-f', 'compose.yaml', '-f', 'compose.export.yaml');
 
 const app = process.env.ROLNOPOL_REPO || '../rolnopol-app/rolnopol';
 const revision = '224c68dd6c31d5f1f14308cca7e5352f7fa1a20e';
@@ -17,11 +24,7 @@ execFileSync(
 );
 
 function compose(...args) {
-  execFileSync(
-    'docker',
-    ['compose', '-p', 'rolnopol-smoke-' + process.pid, ...args],
-    { stdio: 'inherit' },
-  );
+  execFileSync('docker', [...composeArgs, ...args], { stdio: 'inherit' });
 }
 
 function countUsers() {
@@ -50,7 +53,9 @@ if (reset) mkdirSync('results/smoke/reset', { recursive: true });
 
 try {
   compose('up', '--build', '--wait', '--wait-timeout', '90', 'rolnopol');
-  if (load || reset || process.argv[2] === 'session') {
+  if (monitored) {
+    await monitor(composeArgs, project, process.argv[3] === 'arrival');
+  } else if (load || reset || process.argv[2] === 'session') {
     const before = reset ? countUsers() : undefined;
     compose(
       'run',

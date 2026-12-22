@@ -1,0 +1,12 @@
+services:
+  k6:
+    networks: [default, telemetry]
+    environment:
+      K6_OUT: experimental-prometheus-rw
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_STATS: 'p(50),p(90),p(95),p(99)'
+      K6_PROMETHEUS_RW_PUSH_INTERVAL: 2s
+networks:
+  telemetry:
+    external: true
+    name: rolnopol-telemetry

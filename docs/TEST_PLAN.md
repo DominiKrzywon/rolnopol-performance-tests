@@ -90,6 +90,39 @@ scheduling stops. This is a local budget. Multiple sequential five-second
 timeouts can exceed it. Check the console for interruptions even when the
 dropped iteration threshold passes.
 
+## Monitoring
+
+Use the [local monitoring commands](../README.md#local-monitoring). Keep one
+run active at a time because the host runner publishes one shared metrics file.
+Only k6 joins the additional internal telemetry network. The application stays
+on its isolated test network. Grafana allows anonymous viewing and Prometheus
+accepts writes, so keep both ports on loopback on a trusted local machine.
+
+The runner tags k6 samples with a unique testid and compares the final HTTP
+and iteration counters with the JSON report. For example, replace RUN with
+the printed identifier and evaluate this near the end of the test in Prometheus.
+
+```promql
+sum by (operation, status) (last_over_time(k6_http_reqs_total{testid="RUN"}[5m]))
+```
+
+Inspect the JSON thresholds, interruptions and check counts as usual.
+The dashboard splits cumulative latency percentiles by operation and status.
+Do not average percentiles or infer a stable p99 from 40 reads. Rate panels
+use 15-second windows and may omit single samples. The arrival panel uses
+zero while VUs are reported if no drop counter is exported. Confirm in JSON.
+The pinned k6 2.4.0 runtime warns that experimental-prometheus-rw is deprecated.
+Evaluate OpenTelemetry before upgrading to k6 3 and revalidate the queries.
+
+The host polls Docker stats for the two test containers without exposing the
+Docker socket. Nginx serves the snapshot internally. Prometheus scrapes every
+two seconds. Check all eight resource series and align peaks with setup,
+login and steady reads. CPU is per core, memory and network counters are
+rounded, and k6 network totals include telemetry. Short spikes can be missed
+and repeated scrapes can read the same snapshot. To estimate monitoring
+overhead, repeat comparable monitored and unmonitored runs in alternating
+order. A single pair of runs with matching counts cannot quantify overhead.
+
 ## Planning higher concurrency
 
 After monitoring is available, start with a bounded manual ramp on the
@@ -102,3 +135,9 @@ For example, ten VUs repeating three reads with a three-second pause could
 approach 300 reads per 30 seconds from one IP. This exceeds the shared limit
 of 100. Treat throttling as a rate-limit observation. A capacity claim needs
 separate evidence of saturation. Review stop conditions before each ramp.
+
+Keep the normal limiter for throttling tests. At 224c68d, NODE_ENV=test
+raises several limits to one million but also changes JSON write timing and
+database initialization in api/index.js. For a separate capacity experiment,
+prefer a documented change to only the relevant limit in an isolated build.
+Changing the application working tree alone does not affect git archive.
