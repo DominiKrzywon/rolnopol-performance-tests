@@ -4,6 +4,23 @@ A k6 and TypeScript project for testing a dedicated Rolnopol instance. Target on
 
 See the [learning roadmap and current checkpoint](docs/ROADMAP.md) to resume work.
 
+## Monitoring preview
+
+These screenshots show real local runs. View them here on GitHub or
+[run the monitoring stack locally](#local-monitoring) to explore your own data.
+
+![Grafana showing API latency percentiles and request totals for four runs](docs/images/grafana.png)
+
+<details>
+<summary>Compare profile p95 across four runs in Endpoint Explorer</summary>
+
+![Prometheus Endpoint Explorer showing profile p95 by test run](docs/images/endpoints.png)
+
+</details>
+
+See the [Stage 6 checkpoint](docs/ROADMAP.md#stage-6-complete) for the application
+revision, test versions and environment behind these examples.
+
 ## Requirements
 
 - Node.js 26 and npm
@@ -76,7 +93,9 @@ same three reads. The arrival executor controls pacing without a final sleep.
 
 ## Local monitoring
 
-Start Docker Desktop and run one workload at a time.
+Start Docker Desktop. You can start the dashboards without the application.
+To populate them, follow the [Rolnopol setup](#perf-001--application-health-check)
+and run one workload at a time.
 
 ```powershell
 npm run monitoring:up
@@ -84,20 +103,28 @@ npm run test:monitor
 npm run test:monitor -- arrival
 ```
 
-Follow the printed Grafana link to zoom in on the test. For older runs, open
-[Grafana](http://127.0.0.1:3001/d/rolnopol/rolnopol?from=now-30d&to=now),
+After `npm run monitoring:up`, open these addresses on the machine running Docker.
+Each installation has its own data. A fresh installation starts empty.
+
+| Service           | Local address                                   |
+| ----------------- | ----------------------------------------------- |
+| Grafana           | `http://127.0.0.1:3001/d/rolnopol/rolnopol`     |
+| Endpoint Explorer | `http://127.0.0.1:9090/consoles/endpoints.html` |
+| Prometheus        | `http://127.0.0.1:9090/query`                   |
+
+Follow the printed Grafana link to zoom in on the test. For older runs,
 set the time range first, then select **Run**. The first four panels show
 the latest read percentiles in the window. Registration and login use a
 separate scale. The 30-day request panel includes all runs.
 
-Open [Endpoint explorer](http://127.0.0.1:9090/consoles/endpoints.html)
+Open Endpoint Explorer
 directly or use **Explore endpoints** in Grafana. Choose an endpoint, a run
 and a metric. **Refresh** discovers new runs. **Open in Prometheus** shows
 the generated query. Bookmark the current URL to keep the selection.
 Only operations exported by monitored tests appear. Each percentile is the
 latest cumulative value per series in the window, shown in milliseconds.
 
-In [Prometheus](http://127.0.0.1:9090/query), enter the following in **Query**
+In Prometheus, enter the following in **Query**
 and press **Execute** in table mode to see totals from the last 30 days.
 
 ```promql

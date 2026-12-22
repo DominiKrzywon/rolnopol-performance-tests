@@ -38,7 +38,7 @@
 
 - Dashboard follow-up on 2026-12-22 with the same local setup, versions and workloads (d04f0d6 plus monitoring and dashboard changes). Both browsing-1797971780515 and arrival-1797971857165 recorded 40 iterations, 124 requests, 248 passing checks and zero HTTP failures. No dropped starts. Verified the new bar gauges and the four-run Prometheus table in Chrome. The dashboard now has 16 panels. Browser verification overlapped the second test, so avoid using its timings as a baseline.
 
-- Local monitoring now retains 30 days. The [Prometheus console](http://127.0.0.1:9090/consoles/endpoints.html) filters by operation and run. All four existing runs survived the retention change.
+- Local monitoring now retains 30 days. The [Prometheus console](../README.md#local-monitoring) filters by operation and run. All four existing runs survived the retention change.
 
 ## Next stages
 
