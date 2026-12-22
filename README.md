@@ -18,9 +18,6 @@ These screenshots show real local runs. View them here on GitHub or
 
 </details>
 
-See the [Stage 6 checkpoint](docs/ROADMAP.md#stage-6-complete) for the application
-revision, test versions and environment behind these examples.
-
 ## Requirements
 
 - Node.js 26 and npm
