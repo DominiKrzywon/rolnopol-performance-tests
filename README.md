@@ -2,18 +2,28 @@
 
 A k6 and TypeScript project for testing a dedicated Rolnopol instance. Target only isolated local or CI environments.
 
-The project currently runs locally. Explore the [monitoring screenshots](#monitoring-preview),
+Explore the [monitoring screenshots](#monitoring-preview),
 [run the health check](#perf-001--application-health-check) or review the
 [implementation plan](docs/ROADMAP.md#stage-7-implementation-plan).
 
-## Next milestone — GitHub Actions
+## GitHub Actions
 
-The following workflows and report site are planned. No CI results or public reports are available yet.
+The [CI workflow](.github/workflows/ci.yml) runs on pull requests and pushes to
+`main`. Node.js 26 installs dependencies with `npm ci` and runs TypeScript,
+ESLint and Prettier. Only a passing quality job starts the [k6 job](.github/workflows/k6.yml).
+It checks out the [pinned app](infrastructure/app.mjs) and runs health and
+session sequentially on fresh, isolated Compose instances. A failed health
+step skips session.
 
-1. **Check every pull request and push to main.** Run TypeScript, ESLint and Prettier before starting Docker.
-2. **Run two smoke tests in sequence.** Build a fresh, isolated Rolnopol instance for each test. Fail CI on a failed k6 threshold and retain available HTML and JSON reports for diagnosis.
-3. **Summarize each run.** Show counts and threshold outcomes in GitHub Actions alongside the application revision, test commit and runner configuration.
-4. **Add manual load tests.** Choose between the existing [closed and open workloads](#paced-browsing). Both run for one minute with at most two virtual users.
+For a [manual run](.github/workflows/load.yml), choose **Actions → Manual load →
+Run workflow**. Select `load` for closed browsing or `arrival` for scheduled starts.
+Both [profiles](#paced-browsing) run for one minute with at most two VUs.
+The workflow accepts no external target.
+
+Open the run summary for environment details, counts and failed thresholds.
+Download the `k6-<profile>-<run ID>-<attempt>` artifact within 14 days to inspect
+the HTML, JSON and `environment.txt`. Failed runs retain available reports.
+Missing reports, missing thresholds and inconsistent counts fail verification.
 
 | Smoke test | Iterations | HTTP requests | Expected passing checks |
 | ---------- | ---------: | ------------: | ----------------------: |
@@ -22,7 +32,7 @@ The following workflows and report site are planned. No CI results or public rep
 
 These are [expected counts](docs/TEST_CASES.md) for a successful run. Smoke tests verify correctness. They do not establish capacity or latency baselines.
 
-### GitHub Pages after CI
+### Planned GitHub Pages reports
 
 Once CI reports are verified, the plan is to publish selected interactive k6
 HTML reports automatically from successful runs on `main`. Visitors will be able

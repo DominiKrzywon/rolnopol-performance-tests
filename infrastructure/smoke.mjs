@@ -5,6 +5,7 @@ import process from 'node:process';
 import { users } from '../tests/smoke/options.ts';
 import { checkCounts } from './check-counts.mjs';
 import { monitor } from './monitor.mjs';
+import { revision } from './app.mjs';
 
 const monitored = process.argv[2] === 'monitor';
 const project = 'rolnopol-smoke-' + process.pid;
@@ -13,7 +14,6 @@ if (monitored)
   composeArgs.push('-f', 'compose.yaml', '-f', 'compose.export.yaml');
 
 const app = process.env.ROLNOPOL_REPO || '../rolnopol-app/rolnopol';
-const revision = '224c68dd6c31d5f1f14308cca7e5352f7fa1a20e';
 const build = resolve('results/build');
 mkdirSync('results/smoke', { recursive: true });
 mkdirSync(build, { recursive: true });

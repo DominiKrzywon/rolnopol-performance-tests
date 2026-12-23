@@ -1,0 +1,95 @@
+name: Isolated k6
+on:
+  workflow_call:
+    inputs:
+      profile:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ROLNOPOL_REPO: ${{ github.workspace }}/results/app
+      PROFILE: ${{ inputs.profile }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Read pinned application revision
+        id: app
+        run: node --input-type=module -e "import { revision } from './infrastructure/app.mjs'; console.log('sha=' + revision)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: jaktestowac/rolnopol
+          ref: ${{ steps.app.outputs.sha }}
+          path: results/app
+          persist-credentials: false
+      - name: Prepare writable mounts and record environment
+        run: |
+          git -C "$ROLNOPOL_REPO" cat-file -e 'HEAD^{commit}'
+          mkdir -p results/smoke results/load
+          # The pinned k6 image runs as UID 12345.
+          sudo chown 12345 results/smoke results/load
+          {
+            echo "Profile: $PROFILE"
+            echo "Tests: $GITHUB_SHA"
+            echo "Rolnopol: $(node -p "require('./results/app/package.json').version") $(git -C "$ROLNOPOL_REPO" rev-parse HEAD)"
+            echo "Run: $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+            grep PRETTY_NAME /etc/os-release
+            docker info --format 'CPUs: {{.NCPU}} Memory (bytes): {{.MemTotal}}'
+            echo "No per-service limits. Internal Compose network."
+            node --version
+            docker --version
+            docker compose version
+            docker compose config --images
+          } > results/environment.txt
+          sed 's/^/    /' results/environment.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Health
+        id: health
+        if: inputs.profile == 'smoke'
+        run: npm run test:smoke
+      - name: Session
+        id: session
+        if: inputs.profile == 'smoke'
+        run: npm run test:session
+      - name: Manual workload
+        id: manual
+        if: inputs.profile != 'smoke'
+        run: |
+          case "$PROFILE" in
+            load) npm run test:load ;;
+            arrival) npm run test:arrival ;;
+            *) exit 1 ;;
+          esac
+      - name: Verify reports and summarize
+        if: always()
+        env:
+          HEALTH: ${{ steps.health.outcome }}
+          SESSION: ${{ steps.session.outcome }}
+          MANUAL: ${{ steps.manual.outcome }}
+        run: node infrastructure/ci-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: k6-${{ inputs.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            results/environment.txt
+            results/smoke/report.html
+            results/smoke/summary.json
+            results/smoke/session.html
+            results/smoke/session.json
+            results/load/browsing.html
+            results/load/browsing.json
+            results/load/arrival.html
+            results/load/arrival.json

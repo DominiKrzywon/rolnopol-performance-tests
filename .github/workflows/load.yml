@@ -1,0 +1,18 @@
+name: Manual load
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: One-minute workload
+        required: true
+        type: choice
+        options: [load, arrival]
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    uses: ./.github/workflows/k6.yml
+    with:
+      profile: ${{ inputs.profile }}

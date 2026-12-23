@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at [Stage 7 — GitHub Actions](#stage-7-implementation-plan).** Planning is complete. Start with the quality job. No workflow or Pages deployment is in place yet.
+**Resume at [Stage 7 — GitHub Actions](#stage-7-implementation-plan).** Workflows 7.1–7.4 are implemented locally. Verify hosted runs and artifact downloads before starting Pages.
 
 ## Start a session
 
@@ -40,6 +40,15 @@
 
 - Local monitoring now retains 30 days. The [Prometheus console](../README.md#local-monitoring) filters by operation and run. All four existing runs survived the retention change.
 
+### Stage 7 local verification
+
+On 2026-12-23, tests `5242505` ran from an isolated copy against Rolnopol 1.128.0 (`224c68d`), Node 26.14.0, k6 2.4.0, Docker Desktop 4.103.0, Engine 29.10.2 and Compose 5.8.1. The Linux engine shared 12 CPUs and 16,700,407,808 bytes with other workloads including local monitoring. Internal Compose network, no service limits, no telemetry export.
+
+- Health (1 VU × 5) and session (4 VUs × 5) passed with 5/88 requests and 10/176 passing checks respectively.
+- Closed browsing (2 VUs, 3 s pause, 60 s) produced 40 iterations, 124 requests, 248 passing checks and 1.844 HTTP requests/s. Arrival (2 starts per 3 s, cap 2 VUs, 60 s) produced 41 iterations, 127 requests, 254 passing checks, 1.923 HTTP requests/s and zero dropped starts. Rates include setup. All four runs had zero HTTP failures. These are workload checks only.
+- The new summary verified all four report pairs. An isolated copy with the new runner and a deliberately impossible health threshold (`count==6` for five probes) returned k6 status 99 and runner exit 1. HTML and JSON survived. The summary identified the threshold and exited 1. No smoke containers or networks remained. Missing reports and a missing threshold were rejected separately.
+- Still pending on GitHub: confirm quality gating, Linux mount permissions, successful and failing job summaries, artifact downloads and both manual choices. Record run links here. Pages and remote telemetry remain disabled.
+
 ## Stage 7 implementation plan
 
 ### 7.1 Quality checks
@@ -50,7 +59,7 @@
 
 ### 7.2 Isolated smoke runs
 
-- Check out the tests and [Rolnopol](https://github.com/jaktestowac/rolnopol) into separate directories. Use the full app commit from [the runner](../infrastructure/smoke.mjs) and set `ROLNOPOL_REPO` to the absolute app checkout path. Verify that `git archive` can read that revision and the k6 container can write to the mounted report directory on Linux.
+- Check out the tests and [Rolnopol](https://github.com/jaktestowac/rolnopol) into separate directories. Use the full app commit from [the shared revision](../infrastructure/app.mjs) and set `ROLNOPOL_REPO` to the absolute app checkout path. Verify that `git archive` can read that revision and the k6 container can write to the mounted report directory on Linux.
 - Allow 15 minutes for the smoke job. Run `npm run test:smoke` followed by `npm run test:session` in the test checkout. Both commands reuse build paths. Each starts a fresh app on an internal Compose network and tears it down in `finally`.
 - Verify [expected counts](TEST_CASES.md) and all thresholds in fresh summaries. Health should produce 5 iterations, 5 requests and 10 checks. Session should produce 20 iterations, 88 requests and 176 checks. Require zero HTTP failures and all checks passing. Use these runs to verify correctness. Defer latency budgets to Stage 12.
 
