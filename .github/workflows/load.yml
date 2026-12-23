@@ -7,12 +7,20 @@ on:
         required: true
         type: choice
         options: [load, arrival]
+      cloud:
+        description: Export this run to Grafana Cloud (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   load:
+    if: github.ref == 'refs/heads/main' || !inputs.cloud
     uses: ./.github/workflows/k6.yml
     with:
       profile: ${{ inputs.profile }}
+      cloud: ${{ inputs.cloud }}
+    secrets:
+      metrics_token: ${{ inputs.cloud && secrets.GRAFANA_METRICS_TOKEN || '' }}

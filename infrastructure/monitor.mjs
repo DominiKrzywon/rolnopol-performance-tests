@@ -4,10 +4,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import { verifyDelivery } from './cloud.mjs';
 /* global fetch, AbortSignal */
 
 const docker = promisify(execFile);
-const snapshot = 'results/telemetry/metrics.txt';
 
 function bytes(value) {
   const [, amount, prefix, binary] = value
@@ -19,7 +19,7 @@ function bytes(value) {
   );
 }
 
-async function sample(app, generator, run) {
+async function sample(app, generator, run, snapshot) {
   const { stdout } = await docker(
     'docker',
     ['stats', '--no-stream', '--format', '{{json .}}', app, generator],
@@ -42,9 +42,9 @@ async function sample(app, generator, run) {
   writeFileSync(snapshot, lines.join('\n') + '\n');
 }
 
-async function query(expression) {
+async function query(port, expression) {
   const response = await fetch(
-    'http://127.0.0.1:9090/api/v1/query?query=' +
+    `http://127.0.0.1:${port}/api/v1/query?query=` +
       encodeURIComponent(expression),
     { signal: AbortSignal.timeout(5000) },
   );
@@ -53,23 +53,30 @@ async function query(expression) {
   return (await response.json()).data.result;
 }
 
-export async function monitor(composeArgs, project, arrival) {
-  await query('vector(1)');
+export async function monitor(composeArgs, project, arrival, cloud) {
+  const port = cloud ? 19090 : 9090;
+  const stats = cloud ? 'results/cloud-stats' : 'results/telemetry';
+  const snapshot = resolve(stats, 'metrics.txt');
+  await query(port, 'vector(1)');
   const report = arrival ? 'arrival' : 'browsing';
   const start = Date.now();
   const run = report + '-' + start;
-  const directory = resolve('results/monitor', run);
+  const directory = cloud
+    ? resolve('results/load')
+    : resolve('results/monitor', run);
   mkdirSync(directory, { recursive: true });
-  mkdirSync('results/telemetry', { recursive: true });
+  mkdirSync(stats, { recursive: true });
   writeFileSync(snapshot, '\n');
   const app = execFileSync('docker', [...composeArgs, 'ps', '-q', 'rolnopol'])
     .toString()
     .trim();
   const generator = project + '-generator';
   console.log('Monitoring testid=' + run);
-  console.log(
-    `http://127.0.0.1:3001/d/rolnopol/rolnopol?var-run=${run}&from=${start - 5000}&to=${start + 90000}`,
-  );
+  if (cloud) writeFileSync('results/cloud-run.txt', run + '\n');
+  if (!cloud)
+    console.log(
+      `http://127.0.0.1:3001/d/rolnopol/rolnopol?var-run=${run}&from=${start - 5000}&to=${start + 90000}`,
+    );
   const child = spawn(
     'docker',
     [
@@ -104,7 +111,7 @@ export async function monitor(composeArgs, project, arrival) {
       await delay(500);
       if (!running) break;
       try {
-        await sample(app, generator, run);
+        await sample(app, generator, run, snapshot);
       } catch (error) {
         if (running) console.warn(error.message);
       }
@@ -121,6 +128,7 @@ export async function monitor(composeArgs, project, arrival) {
   const selector = '{testid="' + run + '"}';
   for (const name of ['http_reqs', 'iterations']) {
     const [sample] = await query(
+      port,
       'sum(last_over_time(k6_' + name + '_total' + selector + '[5m]))',
     );
     const count = Number(sample?.value[1]);
@@ -136,7 +144,7 @@ export async function monitor(composeArgs, project, arrival) {
         'received_bytes_total',
         'sent_bytes_total',
       ].map((metric) =>
-        query('count_over_time(docker_' + metric + selector + '[5m])'),
+        query(port, 'count_over_time(docker_' + metric + selector + '[5m])'),
       ),
     )
   ).flat();
@@ -146,4 +154,12 @@ export async function monitor(composeArgs, project, arrival) {
     resources.some((item) => Number(item.value[1]) < 2)
   )
     throw new Error('Incomplete Docker metrics');
+  if (cloud) {
+    const [last] = await query(
+      port,
+      'max(timestamp(k6_http_reqs_total' + selector + '))',
+    );
+    await verifyDelivery(Number(last?.value[1]));
+    console.log('Remote write queue drained for', run);
+  }
 }

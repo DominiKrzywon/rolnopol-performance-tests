@@ -10,6 +10,8 @@
     "monitoring:up": "docker compose -f compose.monitoring.yaml up -d --wait",
     "monitoring:down": "docker compose -f compose.monitoring.yaml down",
     "test:monitor": "node infrastructure/smoke.mjs monitor",
+    "test:cloud": "node infrastructure/smoke.mjs cloud",
+    "dashboard:cloud": "node infrastructure/cloud-dashboard.mjs",
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "format": "prettier --write .",

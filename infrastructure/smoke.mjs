@@ -1,17 +1,26 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
 import { users } from '../tests/smoke/options.ts';
 import { checkCounts } from './check-counts.mjs';
 import { monitor } from './monitor.mjs';
 import { revision } from './app.mjs';
+import { validateCloud } from './cloud.mjs';
 
-const monitored = process.argv[2] === 'monitor';
+const cloud = process.argv[2] === 'cloud';
+const monitored = cloud || process.argv[2] === 'monitor';
 const project = 'rolnopol-smoke-' + process.pid;
 const composeArgs = ['compose', '-p', project];
 if (monitored)
   composeArgs.push('-f', 'compose.yaml', '-f', 'compose.export.yaml');
+if (cloud) {
+  validateCloud();
+  composeArgs.push('-f', 'compose.cloud.yaml');
+  mkdirSync('results/cloud-stats', { recursive: true });
+  writeFileSync('results/cloud-stats/metrics.txt', '\n');
+  mkdirSync('results/load', { recursive: true });
+}
 
 const app = process.env.ROLNOPOL_REPO || '../rolnopol-app/rolnopol';
 const build = resolve('results/build');
@@ -52,9 +61,17 @@ if (load) mkdirSync('results/load', { recursive: true });
 if (reset) mkdirSync('results/smoke/reset', { recursive: true });
 
 try {
-  compose('up', '--build', '--wait', '--wait-timeout', '90', 'rolnopol');
+  compose(
+    'up',
+    '--build',
+    '--wait',
+    '--wait-timeout',
+    '90',
+    'rolnopol',
+    ...(cloud ? ['stats', 'prometheus'] : []),
+  );
   if (monitored) {
-    await monitor(composeArgs, project, process.argv[3] === 'arrival');
+    await monitor(composeArgs, project, process.argv[3] === 'arrival', cloud);
   } else if (load || reset || process.argv[2] === 'session') {
     const before = reset ? countUsers() : undefined;
     compose(
@@ -82,5 +99,5 @@ try {
     compose('run', '--rm', '--no-deps', 'k6');
   }
 } finally {
-  compose('down');
+  compose('down', ...(cloud ? ['--volumes'] : []));
 }

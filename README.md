@@ -37,7 +37,7 @@ These are [expected counts](docs/TEST_CASES.md) for a successful run. Smoke test
 Once CI reports are verified, the plan is to publish selected interactive k6
 HTML reports automatically from successful runs on `main`. Visitors will be able
 to browse run history and compare similar workloads without installing Docker.
-Grafana and Prometheus will stay local.
+The local Grafana and Prometheus services stay private. [Cloud export](#optional-grafana-cloud-export) is opt-in.
 
 ## Monitoring preview
 
@@ -168,6 +168,42 @@ Each run gets its own JSON and HTML in `results/monitor/<testid>/`.
 Use `npm run monitoring:down` to stop the stack and retain the metrics volume.
 The ordinary smoke and load commands work independently of monitoring.
 See the [verification notes](docs/TEST_PLAN.md#monitoring) for interpretation.
+
+## Optional Grafana Cloud export
+
+Only explicit cloud runs forward metrics. The local dashboards, automated smoke
+tests and ordinary load profiles work without a cloud account. A cloud run starts
+a separate Prometheus on `127.0.0.1:19090` and removes it on completion. It does
+not upload historical data or populate the local 30-day dashboard.
+
+1. In [Grafana Cloud Metrics](https://grafana.com/docs/grafana-cloud/send-data/metrics/metrics-prometheus/),
+   get the Prometheus remote write URL, numeric instance ID and a token scoped
+   to `metrics:write` for this stack. Use a separate token for CI.
+2. For GitHub Actions, go to **Settings → Secrets and variables → Actions**.
+   Add repository variables `GRAFANA_METRICS_URL` and `GRAFANA_METRICS_USER`.
+   Store `GRAFANA_METRICS_TOKEN` as a repository **secret**. Run **Manual load**
+   on `main` with cloud export checked. The artifact includes `cloud-run.txt`.
+3. For local runs, supply the same three names as process environment variables
+   from a secret manager. Run `npm run test:cloud` or `npm run test:cloud -- arrival`.
+   Use a recent Docker Compose with support for `!override`, inline configs and
+   environment-backed secrets. Archive `results/load/` before reusing a profile.
+4. Run `npm run dashboard:cloud`. In Grafana Cloud, import
+   `results/rolnopol-cloud.json`, select your hosted Prometheus data source,
+   set the time range and choose the printed test ID under **Run**.
+
+The [export rules](compose.cloud.yaml) forward selected k6 metrics and Docker
+resource samples. URL and request name labels are excluded. The runner checks
+local counter agreement and the sender queue. Confirm receipt in Grafana Explore
+by replacing `RUN` in the query below and comparing the result with
+`metrics.http_reqs.values.count` in the JSON report.
+
+```promql
+sum(last_over_time(k6_http_reqs_total{testid="RUN"}[1h]))
+```
+
+Each run creates new series. Check [plan limits](https://grafana.com/pricing/)
+before repeated exports. Compare cloud-enabled runs separately because
+forwarding and resource sampling add overhead.
 
 ## Editing a scenario
 

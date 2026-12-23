@@ -5,6 +5,12 @@ on:
       profile:
         required: true
         type: string
+      cloud:
+        type: boolean
+        default: false
+    secrets:
+      metrics_token:
+        required: false
 
 permissions:
   contents: read
@@ -41,6 +47,7 @@ jobs:
           sudo chown 12345 results/smoke results/load
           {
             echo "Profile: $PROFILE"
+            echo "Cloud export: ${{ inputs.cloud }}"
             echo "Tests: $GITHUB_SHA"
             echo "Rolnopol: $(node -p "require('./results/app/package.json').version") $(git -C "$ROLNOPOL_REPO" rev-parse HEAD)"
             echo "Run: $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
@@ -64,10 +71,17 @@ jobs:
       - name: Manual workload
         id: manual
         if: inputs.profile != 'smoke'
+        env:
+          CLOUD: ${{ inputs.cloud }}
+          GRAFANA_METRICS_URL: ${{ vars.GRAFANA_METRICS_URL }}
+          GRAFANA_METRICS_USER: ${{ vars.GRAFANA_METRICS_USER }}
+          GRAFANA_METRICS_TOKEN: ${{ secrets.metrics_token }}
         run: |
-          case "$PROFILE" in
-            load) npm run test:load ;;
-            arrival) npm run test:arrival ;;
+          case "$PROFILE:$CLOUD" in
+            load:false) npm run test:load ;;
+            arrival:false) npm run test:arrival ;;
+            load:true) npm run test:cloud ;;
+            arrival:true) npm run test:cloud -- arrival ;;
             *) exit 1 ;;
           esac
       - name: Verify reports and summarize
@@ -85,6 +99,7 @@ jobs:
           if-no-files-found: error
           path: |
             results/environment.txt
+            results/cloud-run.txt
             results/smoke/report.html
             results/smoke/summary.json
             results/smoke/session.html

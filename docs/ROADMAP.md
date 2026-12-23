@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at [Stage 7 — GitHub Actions](#stage-7-implementation-plan).** Workflows 7.1–7.4 are implemented locally. Verify hosted runs and artifact downloads before starting Pages.
+**Resume at [Stage 7 — GitHub Actions](#stage-7-implementation-plan).** Hosted CI passed. Verify the optional [cloud export](../README.md#optional-grafana-cloud-export) with a real stack and review report contents before enabling Pages.
 
 ## Start a session
 
@@ -47,7 +47,16 @@ On 2026-12-23, tests `5242505` ran from an isolated copy against Rolnopol 1.128.
 - Health (1 VU × 5) and session (4 VUs × 5) passed with 5/88 requests and 10/176 passing checks respectively.
 - Closed browsing (2 VUs, 3 s pause, 60 s) produced 40 iterations, 124 requests, 248 passing checks and 1.844 HTTP requests/s. Arrival (2 starts per 3 s, cap 2 VUs, 60 s) produced 41 iterations, 127 requests, 254 passing checks, 1.923 HTTP requests/s and zero dropped starts. Rates include setup. All four runs had zero HTTP failures. These are workload checks only.
 - The new summary verified all four report pairs. An isolated copy with the new runner and a deliberately impossible health threshold (`count==6` for five probes) returned k6 status 99 and runner exit 1. HTML and JSON survived. The summary identified the threshold and exited 1. No smoke containers or networks remained. Missing reports and a missing threshold were rejected separately.
-- Still pending on GitHub: confirm quality gating, Linux mount permissions, successful and failing job summaries, artifact downloads and both manual choices. Record run links here. Pages and remote telemetry remain disabled.
+- [Hosted CI on 460bd22](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51404144139) passed quality and smoke on push to main. Downloaded artifact `k6-smoke-51404144139-1` (136,222 bytes). Archive contents, deliberate failure propagation and manual profiles still need hosted review.
+
+### Optional cloud export
+
+On 2026-12-23, tests `460bd22` plus local cloud changes ran against Rolnopol 1.128.0 (`224c68d`) on Docker Desktop 4.103.0, Engine 29.10.2, Compose 5.8.1, 12 CPUs and 16,700,407,808 bytes shared without service limits. Node 26.14.0, k6 2.4.0, nginx 1.28.2, two Prometheus 3.5.1 instances, two-second sampling targets. The application stayed on an internal network. A disposable test copy allowed a local HTTP receiver with dummy credentials in place of Grafana Cloud HTTPS.
+
+- Closed `browsing-1798050138183` (2 VUs, 3 s pause, 60 s) produced 40 iterations, 124 requests, 248 passing checks and 1.845 HTTP requests/s including setup.
+- Open `arrival-1798050237495` (2 starts per 3 s, cap 2 VUs, 60 s) produced 41 iterations, 127 requests, 254 passing checks, 1.923 HTTP requests/s including setup and zero dropped starts.
+- Both runs had zero HTTP failures. Receiver counts matched JSON. Each exported 45 series including eight Docker series. Temporary stacks were removed. The original monitoring stack remained running.
+- Verify cloud authentication, the imported 16-panel dashboard and Explore totals against JSON on the first opted-in run. Track the k6 warning about removal of experimental Prometheus output in v3 before upgrading.
 
 ## Stage 7 implementation plan
 
