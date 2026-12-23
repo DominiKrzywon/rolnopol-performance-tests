@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 7 — GitHub Actions.** Start with quality checks and isolated smoke runs. Work through one stage per conversation unless the learner chooses a different scope.
+**Resume at [Stage 7 — GitHub Actions](#stage-7-implementation-plan).** Planning is complete. Start with the quality job. No workflow or Pages deployment is in place yet.
 
 ## Start a session
 
@@ -40,6 +40,38 @@
 
 - Local monitoring now retains 30 days. The [Prometheus console](../README.md#local-monitoring) filters by operation and run. All four existing runs survived the retention change.
 
+## Stage 7 implementation plan
+
+### 7.1 Quality checks
+
+- Add `.github/workflows/ci.yml` for pull requests and pushes to `main`. Use a fresh Linux runner, read-only repository access, a 10-minute job timeout and Node.js 26.
+- Run `npm ci`, then `npm run typecheck`, `npm run lint` and `npm run format:check` as separate steps. Require this job to pass before starting Docker.
+- Verify that a temporary formatting error blocks smoke execution and that restoring the file clears the failure.
+
+### 7.2 Isolated smoke runs
+
+- Check out the tests and [Rolnopol](https://github.com/jaktestowac/rolnopol) into separate directories. Use the full app commit from [the runner](../infrastructure/smoke.mjs) and set `ROLNOPOL_REPO` to the absolute app checkout path. Verify that `git archive` can read that revision and the k6 container can write to the mounted report directory on Linux.
+- Allow 15 minutes for the smoke job. Run `npm run test:smoke` followed by `npm run test:session` in the test checkout. Both commands reuse build paths. Each starts a fresh app on an internal Compose network and tears it down in `finally`.
+- Verify [expected counts](TEST_CASES.md) and all thresholds in fresh summaries. Health should produce 5 iterations, 5 requests and 10 checks. Session should produce 20 iterations, 88 requests and 176 checks. Require zero HTTP failures and all checks passing. Use these runs to verify correctness. Defer latency budgets to Stage 12.
+
+### 7.3 Evidence and failure handling
+
+- Write a job summary per executed scenario with status, iterations, requests, checks, HTTP failures and failed thresholds. Distinguish skipped tests and missing reports from measured zeros.
+- Even on failure, upload available files from `results/smoke/` by name (`report.html`, `summary.json`, `session.html`, `session.json`) plus run metadata. Exclude the app archive. Identify artifacts by run ID and attempt. Start with 14 days of retention.
+- Record the app version and SHA, test SHA, workload, runner OS, CPU and memory, service limits, Node.js, Docker, Compose and k6 versions. Fail a successful test step's job if expected evidence is missing.
+- On a temporary branch, make the health iteration threshold impossible without changing the workload. Confirm the job fails, the summary identifies the threshold, available reports survive and no test containers or networks remain. Restore the threshold and record links to both runs in the checkpoint.
+
+### 7.4 Manual load profiles
+
+- Add a separate `workflow_dispatch` workflow with a fixed choice of `test:load` or `test:arrival`. Map each choice to its existing npm command. Keep the dedicated app, one-minute workloads, two-VU cap and 15-minute job timeout. Accept no custom target or load parameters.
+- Verify each profile once. Archive its HTML and JSON from `results/load/` with the same metadata. Report achieved rate, completed iterations and dropped starts where applicable. Reconcile counts using the [test plan](TEST_PLAN.md).
+
+### 7.5 GitHub Pages preview
+
+After verifying CI evidence, build a static report index from selected successful runs on `main`. Review the first export for sensitive data before enabling automatic deployment. Publish only approved k6 HTML and sanitized metrics and metadata. Keep raw artifacts, Prometheus and Grafana out of the site.
+
+Store selected reports under stable run and attempt IDs. Rebuild the index from retained history on each deployment. Verify that two reports remain accessible in a browser without Docker after a second deployment. Show workload, revisions and environment beside each result. Offer side-by-side comparisons only for matching workloads and comparable environments. Reserve regression claims for Stage 12 and the portfolio case study for Stage 13.
+
 ## Next stages
 
 | Stage                         | Learning goal and work                                                                                                                                       | Completion evidence                                                                               |
@@ -53,7 +85,7 @@
 | 10. Mixed workload            | Combine reads and writes with documented traffic assumptions.                                                                                                | Compare planned and achieved operation shares and request rates.                                  |
 | 11. Soak and breakpoint       | Define resource budgets, stop conditions and longer observations.                                                                                            | Evidence of stability or degradation, with safe termination and cleanup.                          |
 | 12. Baselines and regressions | Repeat comparable runs, measure variance and assess hosted versus dedicated runners.                                                                         | Versioned run metadata, comparison rules and reviewed latency thresholds.                         |
-| 13. Portfolio                 | Publish selected verified results, diagrams and a diagnostic case study. Evaluate GitHub Pages.                                                              | Reproducible English walkthrough with measured evidence and limitations.                          |
+| 13. Portfolio                 | Extend the Pages report index with verified results, diagrams and a diagnostic case study.                                                                   | Reproducible English walkthrough with measured evidence and limitations.                          |
 | 14. Optional AI               | Evaluate assisted interpretation against deterministic metrics and known cases.                                                                              | Document accuracy, costs and an opt-in workflow. Paid features stay disabled by default.          |
 
 ## Operating rules and handoff

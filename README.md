@@ -2,7 +2,32 @@
 
 A k6 and TypeScript project for testing a dedicated Rolnopol instance. Target only isolated local or CI environments.
 
-See the [learning roadmap and current checkpoint](docs/ROADMAP.md) to resume work.
+The project currently runs locally. Explore the [monitoring screenshots](#monitoring-preview),
+[run the health check](#perf-001--application-health-check) or review the
+[implementation plan](docs/ROADMAP.md#stage-7-implementation-plan).
+
+## Next milestone — GitHub Actions
+
+The following workflows and report site are planned. No CI results or public reports are available yet.
+
+1. **Check every pull request and push to main.** Run TypeScript, ESLint and Prettier before starting Docker.
+2. **Run two smoke tests in sequence.** Build a fresh, isolated Rolnopol instance for each test. Fail CI on a failed k6 threshold and retain available HTML and JSON reports for diagnosis.
+3. **Summarize each run.** Show counts and threshold outcomes in GitHub Actions alongside the application revision, test commit and runner configuration.
+4. **Add manual load tests.** Choose between the existing [closed and open workloads](#paced-browsing). Both run for one minute with at most two virtual users.
+
+| Smoke test | Iterations | HTTP requests | Expected passing checks |
+| ---------- | ---------: | ------------: | ----------------------: |
+| Health     |          5 |             5 |                      10 |
+| Session    |         20 |            88 |                     176 |
+
+These are [expected counts](docs/TEST_CASES.md) for a successful run. Smoke tests verify correctness. They do not establish capacity or latency baselines.
+
+### GitHub Pages after CI
+
+Once CI reports are verified, the plan is to publish selected interactive k6
+HTML reports automatically from successful runs on `main`. Visitors will be able
+to browse run history and compare similar workloads without installing Docker.
+Grafana and Prometheus will stay local.
 
 ## Monitoring preview
 
