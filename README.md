@@ -41,17 +41,10 @@ The local Grafana and Prometheus services stay private. [Cloud export](#optional
 
 ## Monitoring preview
 
-These screenshots show real local runs. View them here on GitHub or
+This screenshot shows real local runs. View it here on GitHub or
 [run the monitoring stack locally](#local-monitoring) to explore your own data.
 
 ![Grafana showing API latency percentiles and request totals for four runs](docs/images/grafana.png)
-
-<details>
-<summary>Compare profile p95 across four runs in Endpoint Explorer</summary>
-
-![Prometheus Endpoint Explorer showing profile p95 by test run](docs/images/endpoints.png)
-
-</details>
 
 ## Requirements
 
@@ -138,30 +131,15 @@ npm run test:monitor -- arrival
 After `npm run monitoring:up`, open these addresses on the machine running Docker.
 Each installation has its own data. A fresh installation starts empty.
 
-| Service           | Local address                                   |
-| ----------------- | ----------------------------------------------- |
-| Grafana           | `http://127.0.0.1:3001/d/rolnopol/rolnopol`     |
-| Endpoint Explorer | `http://127.0.0.1:9090/consoles/endpoints.html` |
-| Prometheus        | `http://127.0.0.1:9090/query`                   |
+| Service    | Local address                               |
+| ---------- | ------------------------------------------- |
+| Grafana    | `http://127.0.0.1:3001/d/rolnopol/rolnopol` |
+| Prometheus | `http://127.0.0.1:9090/query`               |
 
 Follow the printed Grafana link to zoom in on the test. For older runs,
 set the time range first, then select **Run**. The first four panels show
 the latest read percentiles in the window. Registration and login use a
 separate scale. The 30-day request panel includes all runs.
-
-Open Endpoint Explorer
-directly or use **Explore endpoints** in Grafana. Choose an endpoint, a run
-and a metric. **Refresh** discovers new runs. **Open in Prometheus** shows
-the generated query. Bookmark the current URL to keep the selection.
-Only operations exported by monitored tests appear. Each percentile is the
-latest cumulative value per series in the window, shown in milliseconds.
-
-In Prometheus, enter the following in **Query**
-and press **Execute** in table mode to see totals from the last 30 days.
-
-```promql
-sum by (testid) (last_over_time(k6_http_reqs_total[30d]))
-```
 
 Prometheus stores samples for 30 days in the local Docker volume.
 Each run gets its own JSON and HTML in `results/monitor/<testid>/`.
@@ -193,17 +171,28 @@ not upload historical data or populate the local 30-day dashboard.
 
 The [export rules](compose.cloud.yaml) forward selected k6 metrics and Docker
 resource samples. URL and request name labels are excluded. The runner checks
-local counter agreement and the sender queue. Confirm receipt in Grafana Explore
-by replacing `RUN` in the query below and comparing the result with
-`metrics.http_reqs.values.count` in the JSON report.
-
-```promql
-sum(last_over_time(k6_http_reqs_total{testid="RUN"}[1h]))
-```
+local counter agreement and the sender queue. Confirm receipt using [Grafana Builder](#explore-in-builder-mode).
 
 Each run creates new series. Check [plan limits](https://grafana.com/pricing/)
 before repeated exports. Compare cloud-enabled runs separately because
 forwarding and resource sampling add overhead.
+
+## Explore in Builder mode
+
+Open **Explore** in Grafana Cloud, choose the Prometheus source for your stack
+and select **Builder**. Set the time picker to include both runs and end shortly
+after them. Choose **Options → Type → Instant** for final values.
+
+1. Select **Metric → k6_http_reqs_total**. Leave **Label filters** empty to compare runs.
+2. Add **Operations → Last over time** with a range covering both runs, such as
+   **1h**. Add **Sum by → testid** and click **Run query**. Compare each total
+   with the HTTP request count in its JSON report.
+3. Choose **Label filters → operation → = → profile** to count profile reads.
+   Use **+** to add **testid → = →** the printed run ID to isolate one run.
+4. For latency, start a fresh query with **Metric → k6_http_req_duration_p95**.
+   Filter by **operation = profile** and select **Last over time** for the final
+   cumulative p95 per series in seconds. Keep percentiles separate. The dashboard
+   converts read latency to milliseconds.
 
 ## Editing a scenario
 

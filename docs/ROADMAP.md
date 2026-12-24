@@ -1,6 +1,8 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at [Stage 7 — GitHub Actions](#stage-7-implementation-plan).** Hosted CI passed. Verify the optional [cloud export](../README.md#optional-grafana-cloud-export) with a real stack and review report contents before enabling Pages.
+**Resume at [Stage 7 — GitHub Actions](#stage-7-implementation-plan).** Cloud dashboard import confirmed with 16 panels, the Run selector and totals of 124 and 127 requests. Local Pages preview prepared. Public deployment requires approval.
+
+For the next Grafana revision, use a dark overview with prominent request, throughput, latency and error stats, gauges for bounded metrics, aligned time series and an operation table. Keep the Run selector. Zoom to the run interval for one-minute tests and verify query resolution before increasing load.
 
 ## Start a session
 
@@ -38,7 +40,7 @@
 
 - Dashboard follow-up on 2026-12-22 with the same local setup, versions and workloads (d04f0d6 plus monitoring and dashboard changes). Both browsing-1797971780515 and arrival-1797971857165 recorded 40 iterations, 124 requests, 248 passing checks and zero HTTP failures. No dropped starts. Verified the new bar gauges and the four-run Prometheus table in Chrome. The dashboard now has 16 panels. Browser verification overlapped the second test, so avoid using its timings as a baseline.
 
-- Local monitoring now retains 30 days. The [Prometheus console](../README.md#local-monitoring) filters by operation and run. All four existing runs survived the retention change.
+- Local monitoring now retains 30 days. Use [Grafana Builder](../README.md#explore-in-builder-mode) for interactive cloud queries. All four existing runs survived the retention change.
 
 ### Stage 7 local verification
 
@@ -50,6 +52,11 @@ On 2026-12-23, tests `5242505` ran from an isolated copy against Rolnopol 1.128.
 - [Hosted CI on 460bd22](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51404144139) passed quality and smoke on push to main. Downloaded artifact `k6-smoke-51404144139-1` (136,222 bytes). Archive contents, deliberate failure propagation and manual profiles still need hosted review.
 
 ### Optional cloud export
+
+On 2026-12-24, GitHub Actions ran tests `39b0eff` on Ubuntu 24.04 with Rolnopol 1.128.0 (`224c68d`), k6 2.4.0, isolated Compose and Prometheus 3.5.1 forwarding enabled. Both jobs reported eight resource series, zero interrupted iterations and a drained remote write queue. The Grafana Cloud screenshot shows both series with totals consistent with the hosted logs. Builder replaces the custom Prometheus console.
+
+- [Closed load](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51537091211) — `browsing-1798097685980`, 2 VUs with 3 s pauses for 60 s, 40 iterations and 124 requests.
+- [Arrival](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51537442810) — `arrival-1798097823408`, 2 starts per 3 s for 60 s capped at 2 VUs, 41 iterations and 127 requests.
 
 On 2026-12-23, tests `460bd22` plus local cloud changes ran against Rolnopol 1.128.0 (`224c68d`) on Docker Desktop 4.103.0, Engine 29.10.2, Compose 5.8.1, 12 CPUs and 16,700,407,808 bytes shared without service limits. Node 26.14.0, k6 2.4.0, nginx 1.28.2, two Prometheus 3.5.1 instances, two-second sampling targets. The application stayed on an internal network. A disposable test copy allowed a local HTTP receiver with dummy credentials in place of Grafana Cloud HTTPS.
 

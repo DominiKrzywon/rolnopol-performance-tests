@@ -2,14 +2,6 @@
   "uid": "rolnopol",
   "title": "Rolnopol · Load and resources",
   "schemaVersion": 41,
-  "links": [
-    {
-      "type": "link",
-      "title": "Explore endpoints",
-      "url": "http://127.0.0.1:9090/consoles/endpoints.html",
-      "targetBlank": true
-    }
-  ],
   "refresh": "30s",
   "time": {
     "from": "now-1h",

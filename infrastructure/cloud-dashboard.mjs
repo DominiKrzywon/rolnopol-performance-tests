@@ -8,7 +8,6 @@ const dashboard = JSON.parse(
 );
 dashboard.uid = 'rolnopol-cloud';
 dashboard.title = 'Rolnopol · Cloud load and resources';
-dashboard.links = [];
 dashboard.__inputs = [
   {
     name: 'DS_PROMETHEUS',
