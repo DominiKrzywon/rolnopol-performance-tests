@@ -1,6 +1,10 @@
 name: Isolated k6
 on:
   workflow_call:
+    outputs:
+      attempt:
+        description: Attempt that produced the k6 artifact
+        value: ${{ jobs.test.outputs.attempt }}
     inputs:
       profile:
         required: true
@@ -17,6 +21,8 @@ permissions:
 
 jobs:
   test:
+    outputs:
+      attempt: ${{ steps.app.outputs.attempt }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -32,7 +38,9 @@ jobs:
           package-manager-cache: false
       - name: Read pinned application revision
         id: app
-        run: node --input-type=module -e "import { revision } from './infrastructure/app.mjs'; console.log('sha=' + revision)" >> "$GITHUB_OUTPUT"
+        run: |
+          node --input-type=module -e "import { revision } from './infrastructure/app.mjs'; console.log('sha=' + revision)" >> "$GITHUB_OUTPUT"
+          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           repository: jaktestowac/rolnopol

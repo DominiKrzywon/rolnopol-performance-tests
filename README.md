@@ -32,12 +32,29 @@ Missing reports, missing thresholds and inconsistent counts fail verification.
 
 These are [expected counts](docs/TEST_CASES.md) for a successful run. Smoke tests verify correctness. They do not establish capacity or latency baselines.
 
-### Planned GitHub Pages reports
+### GitHub Pages reports
 
-Once CI reports are verified, the plan is to publish selected interactive k6
-HTML reports automatically from successful runs on `main`. Visitors will be able
-to browse run history and compare similar workloads without installing Docker.
-The local Grafana and Prometheus services stay private. [Cloud export](#optional-grafana-cloud-export) is opt-in.
+1. In **Settings → Pages → Build and deployment**, select **GitHub Actions** as the source.
+2. In **Actions → Manual load**, select `main`, choose a workload and check
+   **Publish successful report to public GitHub Pages**. Publication defaults
+   to off. [Cloud export](#optional-grafana-cloud-export) is independent.
+3. Open the **github-pages** deployment URL after the publish job succeeds.
+   Filter by workload and compare cards with matching runner resources and
+   monitoring settings. **Open k6 report** opens the interactive dashboard.
+
+The workflow retains the index, interactive HTML and selected metrics under
+`report-history` beyond the 14-day artifact retention period. Each report has
+a stable path at `runs/<run-id>-<test-attempt>/report.html`. The original
+JSON, environment file and cloud run ID stay in the Actions artifact.
+Publication checks the k6 HTML template and metadata against reviewed
+fingerprints in [pages.mjs](infrastructure/pages.mjs). Review changes to the
+dashboard, metric names, tags and thresholds before updating those fingerprints.
+
+If deployment fails after the history commit, fix the Pages settings and
+re-run the failed job while the original artifact is available. The same test
+attempt keeps its original path. Removing a published run requires removing
+its directory from the history branch and rebuilding the index. Earlier Git
+commits can still contain that report.
 
 ## Monitoring preview
 

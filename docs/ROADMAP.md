@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at [Stage 7 — GitHub Actions](#stage-7-implementation-plan).** Cloud dashboard import confirmed with 16 panels, the Run selector and totals of 124 and 127 requests. Local Pages preview prepared. Public deployment requires approval.
+**Resume at [Stage 7 — GitHub Actions](#stage-7-implementation-plan).** Cloud dashboard import confirmed with 16 panels, the Run selector and totals of 124 and 127 requests. Verify the first two opted-in GitHub Pages deployments on main.
 
 For the next Grafana revision, use a dark overview with prominent request, throughput, latency and error stats, gauges for bounded metrics, aligned time series and an operation table. Keep the Run selector. Zoom to the run interval for one-minute tests and verify query resolution before increasing load.
 
@@ -92,6 +92,8 @@ On 2026-12-23, tests `460bd22` plus local cloud changes ran against Rolnopol 1.1
 - Verify each profile once. Archive its HTML and JSON from `results/load/` with the same metadata. Report achieved rate, completed iterations and dropped starts where applicable. Reconcile counts using the [test plan](TEST_PLAN.md).
 
 ### 7.5 GitHub Pages preview
+
+Implemented opt-in publication in Manual load. Local verification used the two archived Stage 7 cloud simulation reports, synthetic Actions metadata and a disposable Git remote. Two sequential publications retained both run paths, and retrying the second produced no duplicate commit. Chrome rendered both filtered cards and both interactive reports. Altered HTML, unexpected metadata and text in numeric samples failed validation. Hosted deployment and branch permissions still need verification. See [setup and retry instructions](../README.md#github-pages-reports).
 
 After verifying CI evidence, build a static report index from selected successful runs on `main`. Review the first export for sensitive data before enabling automatic deployment. Publish only approved k6 HTML and sanitized metrics and metadata. Keep raw artifacts, Prometheus and Grafana out of the site.
 

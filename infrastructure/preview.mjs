@@ -3,12 +3,30 @@ import { Buffer } from 'node:buffer';
 import { mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import process from 'node:process';
+import { publication, publicReport } from './pages.mjs';
 
-const [source, id, revision, environment] = process.argv.slice(2);
-const match = /^(browsing|arrival)-(\d{13})$/.exec(id);
-assert(match && /^[a-f0-9]{7,40}$/.test(revision));
-assert(/^[a-zA-Z0-9 .,()+/-]{1,200}$/.test(environment ?? ''));
-const profile = match[1];
+function localPreview([, , source, id, revision, environment]) {
+  const match = /^(browsing|arrival)-(\d{13})$/.exec(id);
+  assert(match && /^[a-f0-9]{7,40}$/.test(revision));
+  assert(/^[a-zA-Z0-9 .,()+/-]{1,200}$/.test(environment ?? ''));
+  return {
+    source,
+    id,
+    revision,
+    environment,
+    profile: match[1],
+    timestamp: Number(match[2]),
+  };
+}
+const pages = process.argv[2] === '--pages';
+const {
+  source = 'results/load',
+  id,
+  revision,
+  environment,
+  profile,
+  timestamp,
+} = pages ? publication() : localPreview(process.argv);
 const base = source + '/' + profile;
 const html = readFileSync(base + '.html', 'utf8');
 const payload = html.match(/gzip; base64">([^<]+)<\/script>/);
@@ -23,7 +41,7 @@ const decoded = events
   .split('\n')
   .map((line) => JSON.parse(line));
 const start = decoded.find((e) => e.event === 'start').data[0][0];
-assert(Math.abs(start - Number(match[2])) < 30000);
+if (!pages) assert(Math.abs(start - timestamp) < 30000);
 assert(
   decoded.find((e) => e.event === 'param').data.scriptPath ===
     'file:///tests/load/' + profile + '.test.ts',
@@ -60,10 +78,16 @@ const record = {
   rate: metrics.http_reqs.values.rate.toFixed(2),
   p95: metrics.http_req_duration.values['p(95)'].toFixed(2),
 };
-const root = 'results/preview';
+assert(
+  [record.requests, record.iterations, record.checks].every(
+    (value) => Number.isSafeInteger(value) && value > 0,
+  ),
+);
+const report = pages ? publicReport(html, payload[1], decoded, profile) : html;
+const root = pages ? 'public' : 'results/preview';
 const dir = root + '/runs/' + id;
 mkdirSync(dir, { recursive: true });
-writeFileSync(dir + '/report.html', html);
+writeFileSync(dir + '/report.html', report);
 writeFileSync(dir + '/metrics.json', JSON.stringify(record));
 const runs = readdirSync(root + '/runs')
   .map((name) =>

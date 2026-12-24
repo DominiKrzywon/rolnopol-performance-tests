@@ -11,16 +11,71 @@ on:
         description: Export this run to Grafana Cloud (main only)
         type: boolean
         default: false
+      publish:
+        description: Publish successful report to public GitHub Pages (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   load:
-    if: github.ref == 'refs/heads/main' || !inputs.cloud
+    if: github.ref == 'refs/heads/main' || (!inputs.cloud && !inputs.publish)
     uses: ./.github/workflows/k6.yml
     with:
       profile: ${{ inputs.profile }}
       cloud: ${{ inputs.cloud }}
     secrets:
       metrics_token: ${{ inputs.cloud && secrets.GRAFANA_METRICS_TOKEN || '' }}
+
+  publish:
+    needs: load
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: rolnopol-pages
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - uses: actions/download-artifact@v8
+        with:
+          name: k6-${{ inputs.profile }}-${{ github.run_id }}-${{ needs.load.outputs.attempt }}
+          path: results
+      - name: Restore report history
+        run: |
+          git fetch origin '+refs/heads/report-history*:refs/remotes/origin/report-history*'
+          if git show-ref --verify --quiet refs/remotes/origin/report-history; then
+            git worktree add --detach public origin/report-history
+          else
+            git worktree add --orphan -b report-history public
+          fi
+      - name: Check report and rebuild index
+        env:
+          PROFILE: ${{ inputs.profile }}
+          TEST_ATTEMPT: ${{ needs.load.outputs.attempt }}
+        run: node infrastructure/preview.mjs --pages
+      - name: Retain reports and stage the site
+        working-directory: public
+        run: |
+          git add index.html runs
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Publish k6 report for run $GITHUB_RUN_ID"
+            git push origin HEAD:refs/heads/report-history
+          fi
+          mkdir ../site
+          git archive HEAD index.html runs | tar -x -C ../site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
