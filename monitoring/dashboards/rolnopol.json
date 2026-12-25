@@ -25,15 +25,893 @@
   },
   "panels": [
     {
+      "id": 17,
+      "title": "HTTP requests",
+      "type": "stat",
+      "description": "Final cumulative request counts including setup.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(last_over_time(k6_http_reqs_total{testid=\"$run\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 18,
+      "title": "Iterations",
+      "type": "stat",
+      "description": "Completed iterations across all active users.",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(last_over_time(k6_iterations_total{testid=\"$run\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 19,
+      "title": "Peak HTTP rate",
+      "type": "stat",
+      "description": "Highest sampled 15-second rate in the selected window. Short series may have too few samples.",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(k6_http_reqs_total{testid=\"$run\"}[15s]))",
+          "instant": false,
+          "range": true,
+          "interval": "2s"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["max"],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 20,
+      "title": "Highest read p95",
+      "type": "stat",
+      "description": "Highest final p95 across read operations and status codes. See the table for each series.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * max(last_over_time(k6_http_req_duration_p95{testid=\"$run\",operation=~\"profile|offers|financialAccount\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 21,
+      "title": "HTTP failures",
+      "type": "gauge",
+      "description": "Unexpected responses divided by total requests. Any failure exceeds the threshold.",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "decimals": 2,
+          "color": {
+            "mode": "thresholds"
+          },
+          "max": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1e-12
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(last_over_time(k6_http_reqs_total{testid=\"$run\",expected_response=\"false\"}[$__range])) or (0 * sum(last_over_time(k6_http_reqs_total{testid=\"$run\"}[$__range])))) / sum(last_over_time(k6_http_reqs_total{testid=\"$run\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": false
+      }
+    },
+    {
+      "id": 22,
+      "title": "Lowest check success",
+      "type": "gauge",
+      "description": "Lowest final success rate of any individual check. Every check must pass.",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "decimals": 2,
+          "color": {
+            "mode": "thresholds"
+          },
+          "max": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "min(last_over_time(k6_checks_rate{testid=\"$run\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": false
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "HTTP throughput by status",
+      "description": "15s estimate. A series with fewer than two samples has no rate.",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(status) (rate(k6_http_reqs_total{testid=\"$run\"}[15s]))",
+          "legendFormat": "HTTP {{status}}",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 23,
+      "title": "Read latency · cumulative p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * last_over_time(k6_http_req_duration_p95{testid=\"$run\",operation=~\"profile|offers|financialAccount\"}[6s])",
+          "legendFormat": "{{operation}} · {{status}}",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 24,
+      "title": "Operations · final values by HTTP status",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^p(50|90|95|99)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (operation, status) (last_over_time(k6_http_reqs_total{testid=\"$run\",operation!=\"\"}[$__range]))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "1000 * max by (operation, status) (last_over_time(k6_http_req_duration_p50{testid=\"$run\",operation!=\"\"}[$__range]))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "expr": "1000 * max by (operation, status) (last_over_time(k6_http_req_duration_p90{testid=\"$run\",operation!=\"\"}[$__range]))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "expr": "1000 * max by (operation, status) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",operation!=\"\"}[$__range]))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "expr": "1000 * max by (operation, status) (last_over_time(k6_http_req_duration_p99{testid=\"$run\",operation!=\"\"}[$__range]))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "operation": "Operation",
+              "status": "HTTP",
+              "Value #A": "Requests",
+              "Value #B": "p50",
+              "Value #C": "p90",
+              "Value #D": "p95",
+              "Value #E": "p99"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Active virtual users",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(k6_vus{testid=\"$run\"}[4s])",
+          "legendFormat": "VUs",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Completed iterations per second",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(k6_iterations_total{testid=\"$run\"}[15s]))",
+          "legendFormat": "Iterations/s",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "HTTP failures · cumulative",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          },
+          "max": 1
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(k6_http_reqs_total{testid=\"$run\",expected_response=\"false\"} or (0 * k6_http_reqs_total{testid=\"$run\"})) / sum(k6_http_reqs_total{testid=\"$run\"})) and on() last_over_time(k6_vus{testid=\"$run\"}[5s])",
+          "legendFormat": "Failures",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Check success · cumulative",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 29,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          },
+          "max": 1
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(k6_checks_rate{testid=\"$run\"}) and on() last_over_time(k6_vus{testid=\"$run\"}[5s])",
+          "legendFormat": "{{check}}",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "CPU · 100% per core",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "docker_cpu_percent{testid=\"$run\"}",
+          "legendFormat": "{{service}}",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Memory",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 37,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "docker_memory_bytes{testid=\"$run\"}",
+          "legendFormat": "{{service}}",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Network received",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(docker_received_bytes_total{testid=\"$run\"}[15s])",
+          "legendFormat": "{{service}}",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Network sent",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 45,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(docker_sent_bytes_total{testid=\"$run\"}[15s])",
+          "legendFormat": "{{service}}",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Dropped iterations · arrival only",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 53,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(k6_dropped_iterations_total{testid=\"$run\"}) or (0 * sum(k6_vus{testid=~\"arrival-.*\",testid=\"$run\"}))) and on() last_over_time(k6_vus{testid=\"$run\"}[5s])",
+          "legendFormat": "Dropped",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 16,
+      "type": "bargauge",
+      "title": "All runs · HTTP requests over 30 days",
+      "description": "Totals by run for the 30 days ending at the dashboard end time. Independent of Run.",
+      "gridPos": {
+        "x": 12,
+        "y": 53,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (testid) (last_over_time(k6_http_reqs_total[30d]))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{testid}}"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        }
+      }
+    },
+    {
       "id": 1,
       "type": "bargauge",
       "title": "API reads · p50",
       "description": "Latest cumulative percentile for each operation and HTTP status in the selected window. Each panel has its own scale.",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 61,
         "w": 12,
-        "h": 7
+        "h": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -77,9 +955,9 @@
       "description": "Latest cumulative percentile for each operation and HTTP status in the selected window. Each panel has its own scale.",
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 61,
         "w": 12,
-        "h": 7
+        "h": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -123,9 +1001,9 @@
       "description": "Latest cumulative percentile for each operation and HTTP status in the selected window. Each panel has its own scale.",
       "gridPos": {
         "x": 0,
-        "y": 7,
+        "y": 69,
         "w": 12,
-        "h": 7
+        "h": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -169,9 +1047,9 @@
       "description": "Latest cumulative percentile for each operation and HTTP status in the selected window. Each panel has its own scale.",
       "gridPos": {
         "x": 12,
-        "y": 7,
+        "y": 69,
         "w": 12,
-        "h": 7
+        "h": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -215,9 +1093,9 @@
       "description": "Latest cumulative percentile for each operation and HTTP status in the selected window. Each panel has its own scale.",
       "gridPos": {
         "x": 0,
-        "y": 14,
-        "w": 12,
-        "h": 7
+        "y": 77,
+        "w": 24,
+        "h": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -253,352 +1131,6 @@
           "fields": ""
         }
       }
-    },
-    {
-      "id": 16,
-      "type": "bargauge",
-      "title": "All runs · HTTP requests over 30 days",
-      "description": "Totals by run for the 30 days ending at the dashboard end time. Independent of Run.",
-      "gridPos": {
-        "x": 12,
-        "y": 14,
-        "w": 12,
-        "h": 7
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "decimals": 0,
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (testid) (last_over_time(k6_http_reqs_total[30d]))",
-          "instant": true,
-          "range": false,
-          "legendFormat": "{{testid}}"
-        }
-      ],
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "basic",
-        "showUnfilled": true,
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
-        }
-      }
-    },
-    {
-      "id": 5,
-      "type": "timeseries",
-      "title": "HTTP throughput by status",
-      "description": "15s estimate. A series with fewer than two samples has no rate.",
-      "gridPos": {
-        "x": 0,
-        "y": 21,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by(status) (rate(k6_http_reqs_total{testid=\"$run\"}[15s]))",
-          "legendFormat": "HTTP {{status}}"
-        }
-      ]
-    },
-    {
-      "id": 6,
-      "type": "timeseries",
-      "title": "Active virtual users",
-      "description": "",
-      "gridPos": {
-        "x": 12,
-        "y": 21,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "last_over_time(k6_vus{testid=\"$run\"}[4s])",
-          "legendFormat": "VUs"
-        }
-      ]
-    },
-    {
-      "id": 7,
-      "type": "timeseries",
-      "title": "HTTP failures · cumulative",
-      "description": "",
-      "gridPos": {
-        "x": 0,
-        "y": 30,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "(sum(k6_http_reqs_total{testid=\"$run\",expected_response=\"false\"} or (0 * k6_http_reqs_total{testid=\"$run\"})) / sum(k6_http_reqs_total{testid=\"$run\"})) and on() last_over_time(k6_vus{testid=\"$run\"}[5s])",
-          "legendFormat": "Failures"
-        }
-      ]
-    },
-    {
-      "id": 8,
-      "type": "timeseries",
-      "title": "Check success · cumulative",
-      "description": "",
-      "gridPos": {
-        "x": 12,
-        "y": 30,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "(k6_checks_rate{testid=\"$run\"}) and on() last_over_time(k6_vus{testid=\"$run\"}[5s])",
-          "legendFormat": "{{check}}"
-        }
-      ]
-    },
-    {
-      "id": 9,
-      "type": "timeseries",
-      "title": "Completed iterations per second",
-      "description": "",
-      "gridPos": {
-        "x": 0,
-        "y": 39,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ops",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(k6_iterations_total{testid=\"$run\"}[15s]))",
-          "legendFormat": "Iterations/s"
-        }
-      ]
-    },
-    {
-      "id": 10,
-      "type": "timeseries",
-      "title": "Dropped iterations · arrival only",
-      "description": "",
-      "gridPos": {
-        "x": 12,
-        "y": 39,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "(sum(k6_dropped_iterations_total{testid=\"$run\"}) or (0 * sum(k6_vus{testid=~\"arrival-.*\",testid=\"$run\"}))) and on() last_over_time(k6_vus{testid=\"$run\"}[5s])",
-          "legendFormat": "Dropped"
-        }
-      ]
-    },
-    {
-      "id": 11,
-      "type": "timeseries",
-      "title": "CPU · 100% per core",
-      "description": "",
-      "gridPos": {
-        "x": 0,
-        "y": 48,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "docker_cpu_percent{testid=\"$run\"}",
-          "legendFormat": "{{service}}"
-        }
-      ]
-    },
-    {
-      "id": 12,
-      "type": "timeseries",
-      "title": "Memory",
-      "description": "",
-      "gridPos": {
-        "x": 12,
-        "y": 48,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "docker_memory_bytes{testid=\"$run\"}",
-          "legendFormat": "{{service}}"
-        }
-      ]
-    },
-    {
-      "id": 13,
-      "type": "timeseries",
-      "title": "Network received",
-      "description": "",
-      "gridPos": {
-        "x": 0,
-        "y": 57,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Bps",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "rate(docker_received_bytes_total{testid=\"$run\"}[15s])",
-          "legendFormat": "{{service}}"
-        }
-      ]
-    },
-    {
-      "id": 14,
-      "type": "timeseries",
-      "title": "Network sent",
-      "description": "",
-      "gridPos": {
-        "x": 12,
-        "y": 57,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Bps",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "rate(docker_sent_bytes_total{testid=\"$run\"}[15s])",
-          "legendFormat": "{{service}}"
-        }
-      ]
     }
   ]
 }

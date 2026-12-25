@@ -2,7 +2,8 @@
 
 A k6 and TypeScript project for testing a dedicated Rolnopol instance. Target only isolated local or CI environments.
 
-Explore the [monitoring screenshots](#monitoring-preview),
+Browse the [published k6 reports](https://dominikrzywon.github.io/rolnopol-performance-tests/),
+explore the [monitoring screenshot](#monitoring-preview),
 [run the health check](#perf-001--application-health-check) or review the
 [implementation plan](docs/ROADMAP.md#stage-7-implementation-plan).
 
@@ -62,7 +63,7 @@ commits can still contain that report.
 This screenshot shows real local runs. View it here on GitHub or
 [run the monitoring stack locally](#local-monitoring) to explore your own data.
 
-![Grafana showing API latency percentiles and request totals for four runs](docs/images/grafana.png)
+![Grafana showing the closed workload summary, throughput, read latency and operation table](docs/images/grafana.png)
 
 ## Requirements
 
@@ -155,9 +156,12 @@ Each installation has its own data. A fresh installation starts empty.
 | Prometheus | `http://127.0.0.1:9090/query`               |
 
 Follow the printed Grafana link to zoom in on the test. For older runs,
-set the time range first, then select **Run**. The first four panels show
-the latest read percentiles in the window. Registration and login use a
-separate scale. The 30-day request panel includes all runs.
+set the time range first, then select **Run**. Zoom to about 95 seconds around
+a one-minute test. The 24-panel dashboard opens with six summary values.
+Peak HTTP rate uses the highest sampled 15-second rate. Highest read p95
+selects the largest final p95 across profile, offers and financial account
+series. The table shows each operation and HTTP status separately. The
+30-day request panel includes all runs.
 
 Prometheus stores samples for 30 days in the local Docker volume.
 Each run gets its own JSON and HTML in `results/monitor/<testid>/`.

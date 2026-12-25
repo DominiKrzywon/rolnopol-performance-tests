@@ -1,8 +1,10 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at [Stage 7 — GitHub Actions](#stage-7-implementation-plan).** Cloud dashboard import confirmed with 16 panels, the Run selector and totals of 124 and 127 requests. Verify the first two opted-in GitHub Pages deployments on main.
+**Resume at Stage 8 — Stress and spike.** Start by defining a bounded local ramp, stop conditions and recovery measurements. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
 
-For the next Grafana revision, use a dark overview with prominent request, throughput, latency and error stats, gauges for bounded metrics, aligned time series and an operation table. Keep the Run selector. Zoom to the run interval for one-minute tests and verify query resolution before increasing load.
+On cf9e168, [CI](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769079024) and [Pages redeployment](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769504458) passed. The public index and report 51767111775-1 returned HTTP 200. This redeployment used archived history. A fresh cloud export still needs verification.
+
+The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard follow-up runs recorded below. All 28 Prometheus queries per run executed. Only the arrival-specific panel was empty for closed browsing. Each read series returned 32 p95 points over 95 seconds. Regenerate and import the cloud dashboard to update the hosted copy.
 
 ## Start a session
 
