@@ -77,6 +77,64 @@ including pacing. Missing or incomplete series yield null. Inspect final
 balance checks before accepting the result. These short runs establish
 workload behavior and provide no regression budget.
 
+### Transfer write delay comparison
+
+Compare the same transfer profile on separate instances with default
+settings and the immediate Compose override. The default delay is 1000 ms
+for users.json and financial.json and 15 ms for other JSON files. The
+override selects zero across the app. Keep the ledger lock, API limits,
+amounts, iterations and pacing fixed. Compare tagged latency and transfer
+TPS. Short runs include a first burst and one fewer pause than transfers
+per VU. They cannot establish maximum throughput.
+
+## Purchase workload
+
+Use the [case counts](TEST_CASES.md#perf-008-and-perf-009--buy-a-field).
+Prepare fields and offers in setup. Each buyer has 25 ROL per planned
+purchase. Sign in again inside each VU to keep tokens local. Verify initial
+balances and distinct accounts. Use one fresh offer per iteration and
+pause one second between iterations. Compare successful purchase durations
+and JSON purchaseTps over the first-to-last purchase interval. Check final
+balances and field ownership. The largest profile uses 88 API requests
+plus 24 auth requests, each under its separate limiter.
+
+The race profile uses one coordinating VU and two bearer tokens in a
+single HTTP batch. Only those two requests accept a 404. Require the exact
+unavailable-offer error, one matching purchase and positive overlap. Verify
+that only the successful buyer owns the field, the other buyer retains
+25 ROL and the seller receives 25 ROL. Check durations separately by status.
+
+For HTTP durations A and B and enclosing batch time T (including 1 ms
+rounding allowance), the lower bound on client overlap is max(0, A+B-T).
+The upper bound on the start gap is T-min(A,B). These bounds describe
+in-flight requests. Server scheduling requires separate instrumentation.
+
+## Monitored write scaling
+
+Use the [local runner](../README.md#monitored-write-scaling) for PERF-007
+and PERF-008. Keep the existing per-VU iterations, pacing, API limits and
+account preparation. Compare two and four VUs within each operation.
+Use fresh instances. Preserve the run ID, app and test revisions, resource
+configuration and write delay alongside observations.
+
+The local Compose override preloads a timing probe in the app process.
+Measure time from the outer ledger call to entry (`waitMs`), time spent
+inside the operation (`heldMs`) and cumulative time awaiting financial
+JSON persistence inside that operation (`persistMs`). Persistence includes
+debounce and file handling. It is part of held time. Count nested payments
+under their outer operation. Exclude the initial funding records using
+the tagged k6 funding count. Expect one record per iteration with four
+financial writes on the pinned revision. Review the probe on app upgrades.
+
+Reconcile request, iteration and successful transaction counters with
+Prometheus. Require all eight Docker series and record peak CPU (percent of
+one core) and memory (bytes) for both containers within the k6 transaction
+window. The two-second sampling targets can miss bursts, especially in
+immediate mode. Samples at the window boundary may reflect preparation.
+Inspect the raw per-operation timings in `writes.json` and the tagged
+HTTP duration in the k6 summary. The medians describe separate distributions.
+Avoid adding them or attributing persistence time solely to disk latency.
+
 ## Closed workload experiment
 
 `npm run test:load` runs `constant-vus` for 60 seconds with two VUs and

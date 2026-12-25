@@ -1,5 +1,23 @@
 # Project decisions
 
+## Keep k6 lifecycle exports local to each entry point
+
+Each entry script exports its own `setup()` when it needs prepared data.
+k6 invokes it once for that script and supplies the returned data to its
+VUs. Keep the choice of accounts, funding and inventory visible there.
+Share reusable actions and checks in journeys. Store authenticated sessions
+in VU-local variables.
+
+## Measure contention for a single offer
+
+PERF-009 coordinates two authenticated buyers from one VU. A single
+`http.batch` call dispatches both requests and returns both responses
+before the final reads. This is an exception to the one-request API helper
+convention. It lets the test correlate each response with its buyer and
+bound client-side overlap. Accept 404 only on this batch and require one
+successful sale, one unavailable offer, matching balances and ownership.
+Use separate offers in PERF-008 to measure throughput.
+
 ## Keep assertions in tests and export HTTP functions from API modules
 
 **Accepted.** Each entry point selects its journey. Shared steps and their assertions live together in `tests/journeys/browsing.ts` so suites can reuse login and reads without importing another entry point. Suite-specific steps stay in the entry point.

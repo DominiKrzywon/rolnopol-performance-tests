@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 9.3 — Marketplace purchase performance.** Prepare one buyer and seller per VU and a separate field offer per iteration. Measure PERF-008 purchases with isolated data. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
+**Resume at Stage 9.5 — Data volume testing.** Vary initial transaction history while holding balance, pacing, VUs and write configuration fixed. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
 
 On cf9e168, [CI](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769079024) and [Pages redeployment](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769504458) passed. The public index and report 51767111775-1 returned HTTP 200. This redeployment used archived history. A fresh cloud export still needs verification.
 
@@ -13,6 +13,47 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 3. Use the [case catalog](TEST_CASES.md) for scenario IDs, [test plan](TEST_PLAN.md) for verification, [coding standards](CODING_STANDARDS.md) for structure and [skills catalog](AGENT_SKILLS.md) for task-specific guidance.
 
 ## Current checkpoint
+
+### Stage 9.4 — Monitored write scaling
+
+The [write scaling report](reports/write-scaling.md) records eight dedicated
+runs, versions and configuration. PERF-007 and PERF-008 passed 1248 checks
+across 576 requests and 180 transactions. With default persistence, median
+ledger wait rose from about 3 to 11 seconds as concurrency doubled. Each
+operation spent about four seconds awaiting financial persistence. With
+zero debounce, median waits stayed below 3 ms in these paced runs.
+Use `npm run test:writes -- transfer small default` with local monitoring.
+
+### Stage 9.3 — Field purchases and transfer delay comparison
+
+On 2026-12-25, tests 07a0683 plus local Stage 9.3 changes ran sequentially
+on fresh dedicated Rolnopol 1.128.0 (224c68d) instances. Node 26.14.0, k6
+2.4.0, Docker Engine 29.10.2, Compose 5.8.1, Linux containers on Windows,
+12 shared CPUs, 16,700,407,808 bytes shared memory, no service limits,
+internal network, default API limiter, no telemetry export. One run per
+profile. See [purchase workload](TEST_PLAN.md#purchase-workload).
+
+| PERF-008 | Sales | HTTP | Checks | Median ms |   p95 ms |    TPS |
+| -------- | ----: | ---: | -----: | --------: | -------: | -----: |
+| 1 VU     |     3 |   22 |     48 |   4043.71 |  4044.34 | 0.2123 |
+| 2 VUs    |    10 |   56 |    120 |   7082.59 |  7633.77 | 0.2474 |
+| 4 VUs    |    20 |  112 |    240 |  15158.58 | 15218.26 | 0.2475 |
+
+PERF-009 passed 53 checks across 24 requests. One sale (200, 4044.63 ms)
+and one unavailable offer (404, 4044.86 ms) left the field with the winner.
+Seller, winner and other buyer held 25, 0 and 25 ROL respectively. Client
+start gap at most 2.38 ms and overlap at least 4042.48 ms. Excluded an
+initial setup failure caused by expecting 201 for listing a field. The
+pinned app returns 200. All four final profiles passed every threshold.
+
+PERF-007 with two VUs and ten transfers each measured 7014.52 ms median
+and 0.2495 TPS at default settings. Setting JSON_DB_WRITE_DEBOUNCE_MS=0
+gave 6.39 ms and 2.2029 TPS. Four VUs with zero delay gave 8.61 ms and
+4.3927 TPS. Use the previous checkpoint for the four-VU default reference.
+All three runs passed. The override applies across JSON files. The shared
+ledger lock remains active. One-second pacing constrains the zero-delay
+results. The experiment identifies a major delay contribution without
+establishing maximum throughput or isolating individual writes.
 
 ### Stage 9.1–9.2 — Transfer data and PERF-007
 

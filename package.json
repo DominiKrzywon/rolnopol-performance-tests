@@ -10,6 +10,7 @@
     "monitoring:up": "docker compose -f compose.monitoring.yaml up -d --wait",
     "monitoring:down": "docker compose -f compose.monitoring.yaml down",
     "test:monitor": "node infrastructure/smoke.mjs monitor",
+    "test:writes": "node infrastructure/smoke.mjs writes",
     "test:stress": "node infrastructure/smoke.mjs monitor stress",
     "test:spike": "node infrastructure/smoke.mjs monitor spike",
     "test:capacity": "node infrastructure/smoke.mjs monitor capacity",
@@ -22,6 +23,8 @@
     "test:smoke": "node infrastructure/smoke.mjs",
     "test:session": "node infrastructure/smoke.mjs session",
     "test:transfer": "node infrastructure/smoke.mjs transfer",
+    "test:transfer:immediate": "node infrastructure/smoke.mjs immediate",
+    "test:purchase": "node infrastructure/smoke.mjs purchase",
     "test:reset": "node infrastructure/smoke.mjs reset",
     "test:load": "node infrastructure/smoke.mjs load",
     "test:arrival": "node infrastructure/smoke.mjs arrival"

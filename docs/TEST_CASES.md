@@ -43,3 +43,21 @@ business outcome on each request, plus user ID validity on account reads.
 | smoke      |   1 |                5 |         5 |         15 |     34 |
 | small      |   2 |               10 |        20 |         40 |     88 |
 | concurrent |   4 |               10 |        40 |         80 |    176 |
+
+## PERF-008 and PERF-009 — Buy a field
+
+PERF-008 requires a completed HTTP 200 transaction for each unique offer.
+Each pair adds two registrations, four logins, one funding request, four
+balance reads and two field lists. Each sale adds field creation (201),
+offer creation (200) and purchase (200).
+
+PERF-009 adds a second funded buyer for the same field. Require one
+completed sale and one unavailable-offer 404 with overlapping requests.
+Verify all three balances and field lists after both responses.
+
+| Profile    | VUs | Buyers | Offers | Attempts | Sales | Total HTTP | Checks |
+| ---------- | --: | -----: | -----: | -------: | ----: | ---------: | -----: |
+| smoke      |   1 |      1 |      3 |        3 |     3 |         22 |     48 |
+| small      |   2 |      2 |     10 |       10 |    10 |         56 |    120 |
+| concurrent |   4 |      4 |     20 |       20 |    20 |        112 |    240 |
+| race       |   1 |      2 |      1 |        2 |     1 |         24 |     53 |

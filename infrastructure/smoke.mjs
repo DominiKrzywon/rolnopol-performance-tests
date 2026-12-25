@@ -9,15 +9,21 @@ import { revision } from './app.mjs';
 import { validateCloud } from './cloud.mjs';
 
 const cloud = process.argv[2] === 'cloud';
-const monitored = cloud || process.argv[2] === 'monitor';
+const writes = process.argv[2] === 'writes';
+const monitored = cloud || writes || process.argv[2] === 'monitor';
 const profile = process.argv[3] ?? 'browsing';
 const allowed = ['browsing', 'arrival', 'stress', 'spike', 'capacity'];
-if (monitored && !allowed.includes(profile))
+if (writes && !['transfer', 'purchase'].includes(profile))
+  throw new Error('Choose transfer or purchase');
+if (writes && !['default', 'immediate'].includes(process.argv[5] ?? 'default'))
+  throw new Error('Choose default or immediate');
+if (monitored && !writes && !allowed.includes(profile))
   throw new Error('Unsupported profile: ' + profile);
 const project = 'rolnopol-smoke-' + process.pid;
 const composeArgs = ['compose', '-p', project];
 if (monitored)
   composeArgs.push('-f', 'compose.yaml', '-f', 'compose.export.yaml');
+if (writes) composeArgs.push('-f', 'compose.writes.yaml');
 if (cloud) {
   validateCloud();
   composeArgs.push('-f', 'compose.cloud.yaml');
@@ -73,10 +79,22 @@ function countUsers() {
 }
 
 const reset = process.argv[2] === 'reset';
-const transfer = process.argv[2] === 'transfer';
-const transferProfile = process.argv[3] ?? 'smoke';
-if (transfer && !['smoke', 'small', 'concurrent'].includes(transferProfile))
-  throw new Error('Unsupported transfer profile: ' + transferProfile);
+const immediate = writes
+  ? process.argv[5] === 'immediate'
+  : process.argv[2] === 'immediate';
+const transfer = immediate || process.argv[2] === 'transfer';
+const purchase = process.argv[2] === 'purchase';
+const statefulProfile = writes ? process.argv[4] : (process.argv[3] ?? 'smoke');
+if (writes && !['small', 'concurrent'].includes(statefulProfile))
+  throw new Error('Choose small or concurrent for monitored writes');
+const profiles = ['smoke', 'small', 'concurrent'];
+if (purchase) profiles.push('race');
+if ((transfer || purchase) && !profiles.includes(statefulProfile))
+  throw new Error('Unsupported stateful profile: ' + statefulProfile);
+if (immediate) {
+  if (!writes) composeArgs.push('-f', 'compose.yaml');
+  composeArgs.push('-f', 'compose.immediate.yaml');
+}
 const arrival = process.argv[2] === 'arrival';
 const load = arrival || process.argv[2] === 'load';
 const report = arrival ? 'arrival' : 'browsing';
@@ -104,8 +122,16 @@ try {
         "if (require('./data/settings.js').RATE_LIMIT_MAX_REQUESTS !== 300) process.exit(1)",
       );
     }
-    await monitor(composeArgs, project, profile, cloud);
-  } else if (transfer) {
+    await monitor(
+      composeArgs,
+      project,
+      profile,
+      cloud,
+      writes ? { profile: statefulProfile, immediate } : undefined,
+    );
+  } else if (transfer || purchase) {
+    const suite = purchase ? 'purchase' : 'transfer';
+    const name = `${suite}-${statefulProfile}${immediate ? '-immediate' : ''}`;
     mkdirSync('results/stateful', { recursive: true });
     compose(
       'run',
@@ -114,12 +140,14 @@ try {
       '-v',
       resolve('results/stateful') + ':/results',
       '-e',
-      `TRANSFER_PROFILE=${transferProfile}`,
+      `${suite.toUpperCase()}_PROFILE=${statefulProfile}`,
       '-e',
-      `K6_WEB_DASHBOARD_EXPORT=/results/transfer-${transferProfile}.html`,
+      `REPORT_NAME=${name}`,
+      '-e',
+      `K6_WEB_DASHBOARD_EXPORT=/results/${name}.html`,
       'k6',
       'run',
-      '/tests/stateful/transfer.test.ts',
+      `/tests/stateful/${suite}.test.ts`,
     );
   } else if (load || reset || process.argv[2] === 'session') {
     const before = reset ? countUsers() : undefined;

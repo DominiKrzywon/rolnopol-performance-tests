@@ -1,0 +1,4 @@
+services:
+  rolnopol:
+    environment:
+      JSON_DB_WRITE_DEBOUNCE_MS: '0'

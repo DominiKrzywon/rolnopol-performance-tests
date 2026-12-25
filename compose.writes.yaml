@@ -1,0 +1,5 @@
+services:
+  rolnopol:
+    command: ['node', '--import', '/probe.mjs', 'api/index.js']
+    volumes:
+      - ./infrastructure/ledger-probe.mjs:/probe.mjs:ro

@@ -1,4 +1,4 @@
-import { baseUrl, bearerParams } from './config.ts';
+import { baseUrl, bearerParams, writeParams } from './config.ts';
 import http from 'k6/http';
 
 function postFinancial(
@@ -7,13 +7,11 @@ function postFinancial(
   path: string,
   body: object,
 ) {
-  const params = bearerParams(token, operation);
-  return http.post(`${baseUrl}/financial/${path}`, JSON.stringify(body), {
-    ...params,
-    // Four concurrent transfers can queue behind the shared ledger lock.
-    timeout: '30s',
-    headers: { ...params.headers, 'Content-Type': 'application/json' },
-  });
+  return http.post(
+    `${baseUrl}/financial/${path}`,
+    JSON.stringify(body),
+    writeParams(token, operation),
+  );
 }
 
 export function fundAccount(token: string, amount: number) {

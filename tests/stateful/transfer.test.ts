@@ -1,11 +1,7 @@
 import { check, group, sleep } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
-import { loginUser } from '../api/auth.api.ts';
-import {
-  fundAccount,
-  getFinancialAccount,
-  transferFunds,
-} from '../api/financial.api.ts';
+import { transferFunds } from '../api/financial.api.ts';
+import { signIn, fundUser, readAccount } from '../journeys/financial.ts';
 import { registerAccounts } from '../journeys/browsing.ts';
 import { jsonField } from '../support/json.ts';
 import { jsonSummary } from '../support/summary.ts';
@@ -26,59 +22,13 @@ export function setup() {
   }));
   for (const pair of pairs) {
     const token = signIn(pair.sender);
-    if (!token || !fundSender(token))
+    if (!token || !fundUser(token, budget))
       throw new Error('Sender preparation failed');
   }
   return pairs;
 }
 
-type Pair = {
-  sender: ReturnType<typeof registerAccounts>[number];
-  recipient: ReturnType<typeof registerAccounts>[number];
-};
-
-function signIn(account: Pair['sender']) {
-  return group('PERF-002 | Sign in', () => {
-    const response = loginUser(account);
-    const token = jsonField(response, 'data.token');
-    const valid = check(response, {
-      'login: status is 200': (r) => r.status === 200,
-      'login: session token issued': () =>
-        typeof token === 'string' && token.trim().length > 0,
-    });
-    if (valid && typeof token === 'string') return token;
-  });
-}
-
-function readAccount(
-  token: string,
-  expected: number,
-  role: 'sender' | 'recipient',
-) {
-  return group(`PERF-005 | Verify ${role} account`, () => {
-    const response = getFinancialAccount(token);
-    const id = jsonField(response, 'data.account.userId');
-    const valid = check(response, {
-      'account: status is 200': (r) => r.status === 200,
-      'account: balance matches expected amount': (r) =>
-        jsonField(r, 'data.account.balance') === expected,
-      'account: user ID is valid': () =>
-        typeof id === 'number' && Number.isSafeInteger(id) && id > 0,
-    });
-    if (valid && typeof id === 'number') return id;
-  });
-}
-
-function fundSender(sender: string) {
-  return group('Setup | Fund sender', () => {
-    const response = fundAccount(sender, budget);
-    return check(response, {
-      'funding: status is 201': (r) => r.status === 201,
-      'funding: amount matches budget': (r) =>
-        jsonField(r, 'data.transaction.amount') === budget,
-    });
-  });
-}
+type Pair = ReturnType<typeof setup>[number];
 
 function preparePair(pair: Pair) {
   const sender = signIn(pair.sender);
@@ -128,5 +78,8 @@ export function handleSummary(data: {
   const seconds = window && (window.max - window.min) / 1000;
   const transferTps =
     seconds > 0 && completed === vus * rounds ? completed / seconds : null;
-  return jsonSummary(`transfer-${profile}`, { ...data, transferTps });
+  return jsonSummary(__ENV.REPORT_NAME ?? `transfer-${profile}`, {
+    ...data,
+    transferTps,
+  });
 }

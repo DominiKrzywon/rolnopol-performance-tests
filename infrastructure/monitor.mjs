@@ -59,17 +59,87 @@ async function query(port, expression) {
   return (await response.json()).data.result;
 }
 
-export async function monitor(composeArgs, project, profile, cloud) {
-  const report = profile === 'capacity' ? 'spike' : profile;
+async function saveWrites(
+  directory,
+  app,
+  run,
+  suite,
+  settings,
+  metrics,
+  selector,
+  port,
+) {
+  const { stdout } = await docker('docker', ['logs', app], {
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  const records = stdout
+    .split('\n')
+    .filter((line) => line.startsWith('PERF_LEDGER '))
+    .map((line) => JSON.parse(line.slice('PERF_LEDGER '.length)));
+  // All funding completes in setup before any VU starts.
+  const funding = metrics['http_reqs{operation:fundAccount}'].values.count;
+  const samples = records.slice(funding);
+  if (
+    samples.length !== metrics.iterations.values.count ||
+    samples.some(
+      (s) =>
+        s.writes !== 4 ||
+        !(s.persistMs > 0 && s.heldMs >= s.persistMs && s.waitMs >= 0),
+    )
+  )
+    throw new Error('Ledger timings do not match completed operations');
+  const window = metrics[suite + '_window_epoch_ms'].values;
+  const interval = Math.ceil(window.max - window.min);
+  const peaks = {};
+  for (const metric of ['cpu_percent', 'memory_bytes']) {
+    const values = await query(
+      port,
+      `max_over_time(docker_${metric}${selector}[${interval}ms] @ ${window.max / 1000})`,
+    );
+    peaks[metric] = Object.fromEntries(
+      values.map((item) => [item.metric.service, Number(item.value[1])]),
+    );
+    if (!['k6', 'rolnopol'].every((key) => Number.isFinite(peaks[metric][key])))
+      throw new Error('Missing workload samples for ' + metric);
+  }
+  const medianMs = {};
+  for (const key of ['waitMs', 'heldMs', 'persistMs']) {
+    const values = samples.map((sample) => sample[key]).sort((a, b) => a - b);
+    const middle = Math.floor(values.length / 2);
+    medianMs[key] =
+      values.length % 2
+        ? values[middle]
+        : (values[middle - 1] + values[middle]) / 2;
+  }
+  console.log('Ledger medians (ms)', medianMs);
+  console.log('Sampled resource peaks', peaks);
+  writeFileSync(
+    resolve(directory, 'writes.json'),
+    JSON.stringify(
+      { run, suite, ...settings, medianMs, peaks, samples },
+      null,
+      2,
+    ),
+  );
+}
+
+export async function monitor(composeArgs, project, profile, cloud, writes) {
+  const script = profile === 'capacity' ? 'spike' : profile;
+  const report = writes ? profile + '-' + writes.profile : script;
   const port = cloud ? 19090 : 9090;
   const stats = cloud ? 'results/cloud-stats' : 'results/telemetry';
   const snapshot = resolve(stats, 'metrics.txt');
   await query(port, 'vector(1)');
   const stages = schedules[report];
   const duration = stages?.reduce((sum, stage) => sum + stage.seconds, 0) ?? 60;
-  const range = stages ? '15m' : '5m';
+  const range = stages || writes ? '15m' : '5m';
   const start = Date.now();
-  const run = profile + '-' + start;
+  const run =
+    (writes
+      ? report + (writes.immediate ? '-immediate' : '-default')
+      : profile) +
+    '-' +
+    start;
   const directory =
     cloud && stages
       ? resolve('results/cloud', run)
@@ -85,7 +155,8 @@ export async function monitor(composeArgs, project, profile, cloud) {
   const generator = project + '-generator';
   console.log('Monitoring testid=' + run);
   if (cloud) writeFileSync('results/cloud-run.txt', run + '\n');
-  if (!cloud)
+  if (writes) console.log(directory);
+  if (!cloud && !writes)
     console.log(
       `http://127.0.0.1:3001/d/${stages ? 'rolnopol-pressure' : 'rolnopol'}/rolnopol?var-run=${run}&from=${start - 5000}&to=${start + (duration + (stages ? 120 : 30)) * 1000}`,
     );
@@ -102,6 +173,9 @@ export async function monitor(composeArgs, project, profile, cloud) {
       directory + ':/results',
       '-e',
       'K6_WEB_DASHBOARD_EXPORT=/results/' + report + '.html',
+      ...(writes
+        ? ['-e', profile.toUpperCase() + '_PROFILE=' + writes.profile]
+        : []),
       'k6',
       'run',
       '--tag',
@@ -115,7 +189,11 @@ export async function monitor(composeArgs, project, profile, cloud) {
             'json=/results/samples.jsonl',
           ]
         : []),
-      '/tests/' + (stages ? 'stress' : 'load') + '/' + report + '.test.ts',
+      '/tests/' +
+        (writes ? 'stateful' : stages ? 'stress' : 'load') +
+        '/' +
+        script +
+        '.test.ts',
     ],
     { stdio: 'inherit' },
   );
@@ -160,7 +238,9 @@ export async function monitor(composeArgs, project, profile, cloud) {
   );
   if (stages) saveAnalysis(directory, stages, metrics, profile);
   const selector = '{testid="' + run + '"}';
-  for (const name of ['http_reqs', 'iterations']) {
+  const counters = ['http_reqs', 'iterations'];
+  if (writes) counters.push('successful_' + profile + 's');
+  for (const name of counters) {
     const [sample] = await query(
       port,
       'sum(last_over_time(k6_' +
@@ -198,6 +278,17 @@ export async function monitor(composeArgs, project, profile, cloud) {
     resources.some((item) => Number(item.value[1]) < 2)
   )
     throw new Error('Incomplete Docker metrics');
+  if (writes)
+    await saveWrites(
+      directory,
+      app,
+      run,
+      profile,
+      writes,
+      metrics,
+      selector,
+      port,
+    );
   if (cloud) {
     const [last] = await query(
       port,

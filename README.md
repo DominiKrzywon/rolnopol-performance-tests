@@ -135,6 +135,46 @@ Each run replaces its own `results/stateful/transfer-<profile>.json` and
 HTML dashboard. Read `transferTps` in JSON and the tagged transfer latency
 alongside the [workload definition](docs/TEST_PLAN.md#transfer-workload).
 
+For a controlled comparison, run `npm run test:transfer:immediate -- small`
+or `npm run test:transfer:immediate -- concurrent`. The dedicated app uses
+`JSON_DB_WRITE_DEBOUNCE_MS=0` for all JSON files. The reports have a separate
+`-immediate` suffix. Keep the same profile when comparing configurations.
+
+## PERF-008 and PERF-009 — Field purchases
+
+Run one command at a time. Each run creates a dedicated app and writes
+`results/stateful/purchase-<profile>.json` and an HTML dashboard.
+
+```sh
+npm run test:purchase
+npm run test:purchase -- small
+npm run test:purchase -- concurrent
+npm run test:purchase -- race
+```
+
+The default smoke profile buys three fields. Small and concurrent buy
+five per VU. Race sends two parallel buyer requests for the same field.
+See the [purchase workload](docs/TEST_PLAN.md#purchase-workload) for timing
+and ownership checks.
+
+## Monitored write scaling
+
+Start local monitoring with `npm run monitoring:up`. Run each experiment
+separately. Choose `transfer` or `purchase`, then `small` (two VUs) or
+`concurrent` (four VUs), followed by `default` or `immediate`.
+
+```sh
+npm run test:writes -- purchase small default
+npm run test:writes -- purchase concurrent default
+npm run test:writes -- purchase small immediate
+npm run test:writes -- purchase concurrent immediate
+```
+
+The runner prints the run ID and directory under `results/monitor/`.
+Inspect the k6 JSON and HTML for HTTP timing and business throughput.
+`writes.json` contains ledger timings and sampled CPU and memory peaks.
+See the [measurement method](docs/TEST_PLAN.md#monitored-write-scaling).
+
 ## Paced browsing
 
 Run `npm run test:load` with the same local Docker prerequisites as smoke.
