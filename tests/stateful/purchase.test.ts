@@ -1,12 +1,14 @@
 import { check, group, sleep } from 'k6';
 import type { Response } from 'k6/http';
 import { Counter, Trend } from 'k6/metrics';
-import { createField, getFields } from '../api/farm.api.ts';
 import {
-  buyOffer,
-  buyTogether,
-  createFieldOffer,
-} from '../api/marketplace.api.ts';
+  price,
+  prepareOffers,
+  verifyFields,
+  confirmSale as checkSale,
+  type Offer,
+} from '../journeys/marketplace.ts';
+import { buyOffer, buyTogether } from '../api/marketplace.api.ts';
 import { registerAccounts } from '../journeys/browsing.ts';
 import { fundUser, readAccount, signIn } from '../journeys/financial.ts';
 import { jsonField } from '../support/json.ts';
@@ -14,7 +16,6 @@ import { jsonSummary } from '../support/summary.ts';
 import { profile, race, rounds, vus } from './purchase.options.ts';
 export { options } from './purchase.options.ts';
 
-const price = 25;
 const budget = price * rounds;
 const sales = new Counter('successful_purchases');
 const overlap = new Trend('purchase_overlap_lower_ms', true);
@@ -28,18 +29,6 @@ function login(account: Account) {
   return token;
 }
 
-function createdId(response: Response, path: string, status: number) {
-  const id = jsonField(response, path);
-  const valid = check(response, {
-    [`creation: status is ${status}`]: (r) => r.status === status,
-    'creation: positive identifier': () =>
-      typeof id === 'number' && Number.isSafeInteger(id) && id > 0,
-  });
-  if (!valid || typeof id !== 'number')
-    throw new Error('Marketplace fixture creation failed');
-  return id;
-}
-
 export function setup() {
   const accounts = registerAccounts(race ? 3 : 2 * vus);
   return Array.from({ length: vus }, (_, index) => {
@@ -50,29 +39,12 @@ export function setup() {
         throw new Error('Buyer funding failed');
     }
     const token = login(seller);
-    const offers = Array.from({ length: rounds }, (_, round) => {
-      const fieldId = group('Setup | Create field', () =>
-        createdId(
-          createField(token, `Farm ${index + 1} Field ${round + 1}`),
-          'data.id',
-          201,
-        ),
-      );
-      const offerId = group('Setup | List field', () =>
-        createdId(
-          createFieldOffer(token, fieldId, price),
-          'data.offer.id',
-          200,
-        ),
-      );
-      return { fieldId, offerId };
-    });
+    const offers = prepareOffers(token, index, rounds);
     return { seller, buyers, offers };
   });
 }
 
 type Fixture = ReturnType<typeof setup>[number];
-type Offer = Fixture['offers'][number];
 
 function startSession(fixture: Fixture) {
   const seller = login(fixture.seller);
@@ -94,16 +66,7 @@ function startSession(fixture: Fixture) {
 type Session = ReturnType<typeof startSession>;
 
 function confirmSale(response: Response, offer: Offer, buyerId: number) {
-  const valid = check(response, {
-    'purchase: status is 200': (r) => r.status === 200,
-    'purchase: matching sale completed': (r) =>
-      jsonField(r, 'data.transaction.status') === 'completed' &&
-      jsonField(r, 'data.transaction.offerId') === offer.offerId &&
-      jsonField(r, 'data.transaction.itemId') === offer.fieldId &&
-      jsonField(r, 'data.transaction.buyerId') === buyerId &&
-      jsonField(r, 'data.transaction.price') === price,
-  });
-  sales.add(valid ? 1 : 0);
+  sales.add(checkSale(response, offer, buyerId) ? 1 : 0);
 }
 
 function contest(buyers: Session['buyers'], offer: Offer) {
@@ -128,26 +91,6 @@ function contest(buyers: Session['buyers'], offer: Offer) {
   if (!valid) throw new Error('Unexpected shared offer outcome');
   confirmSale(responses[winner], offer, buyers[winner].id);
   return winner;
-}
-
-function verifyFields(token: string, offers: Offer[], owns: boolean) {
-  const response = getFields(token);
-  const fields = jsonField(response, 'data');
-  check(response, {
-    'fields: status is 200': (r) => r.status === 200,
-    'fields: ownership matches sales': () =>
-      Array.isArray(fields) &&
-      offers.every(
-        ({ fieldId }) =>
-          fields.filter(
-            (field) =>
-              field &&
-              typeof field === 'object' &&
-              'id' in field &&
-              field.id === fieldId,
-          ).length === Number(owns),
-      ),
-  });
 }
 
 let session: Session | undefined;

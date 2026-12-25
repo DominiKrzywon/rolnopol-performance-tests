@@ -284,3 +284,19 @@ and database initialization. Require zero failed checks in this variant.
 Compare accepted reads per second, status counts, successful latency and
 sampled CPU and memory for both services. Further capacity claims require
 separate evidence of saturation and repeated runs.
+
+## Mixed workload pilot
+
+Run the [three local conditions](RUNNING.md#mixed-workload-pilot) one at a
+time. Reconcile [PERF-011 counts](TEST_CASES.md#perf-011--mixed-workload-pilot)
+and inspect [comparison rules](MIXED_WORKLOAD.md#evidence-and-interpretation).
+A successful run requires all checks, zero HTTP failures, zero dropped
+iterations and every scheduled stream count. Preserve failed artifacts.
+The runner also reconciles HTTP and iteration counts with Prometheus, verifies
+eight Docker series and matches ledger records to business writes after
+excluding funding. Use mix.json only after the runner succeeds.
+
+Use the scenario and operation together for latency. The k6 account tag
+alone includes balance verification. Compare the four original streams
+across runs, excluding replacement reads. The pilot estimates sample counts
+and verifies scheduling. Reserve conclusions about latency for repeated runs.

@@ -1,0 +1,182 @@
+import { check, group, sleep } from 'k6';
+import exec from 'k6/execution';
+import { Gauge, Trend } from 'k6/metrics';
+import { transferFunds } from '../api/financial.api.ts';
+import { buyOffer } from '../api/marketplace.api.ts';
+import {
+  registerAccounts,
+  readProfile,
+  readFinancialAccount,
+  readMarketplaceOffers,
+  readTransactionHistory,
+} from '../journeys/browsing.ts';
+import { signIn, fundUser, readAccount } from '../journeys/financial.ts';
+import {
+  prepareOffers,
+  price,
+  confirmSale,
+  verifyFields,
+} from '../journeys/marketplace.ts';
+import { jsonField } from '../support/json.ts';
+import { jsonSummary } from '../support/summary.ts';
+import {
+  variant,
+  readerCount,
+  purchases,
+  transfers,
+  planned,
+  seconds,
+  profileOffsetMs,
+} from './options.ts';
+export { options } from './options.ts';
+
+const windowStart = new Gauge('mixed_start_ms');
+const offerCount = new Trend('mixed_offer_count');
+const offerLength = new Trend('mixed_offer_body_chars');
+const budget = price * purchases;
+const windowMs = new Trend('mixed_window_epoch_ms');
+type Account = ReturnType<typeof registerAccounts>[number];
+
+function login(account: Account) {
+  const token = signIn(account);
+  if (!token) throw new Error('Mixed workload login failed');
+  return token;
+}
+
+export function setup() {
+  const [sender, recipient, buyer, seller, ...readers] = registerAccounts(
+    readerCount + 4,
+  );
+  const from = login(sender),
+    to = login(recipient),
+    customer = login(buyer),
+    owner = login(seller);
+  if (!fundUser(from, transfers) || !fundUser(customer, budget))
+    throw new Error('Funding failed');
+  const recipientId = readAccount(to, 0, 'recipient');
+  const buyerId = readAccount(customer, budget, 'buyer');
+  const senderId = readAccount(from, transfers, 'sender');
+  const sellerId = readAccount(owner, 0, 'seller');
+  if (
+    !recipientId ||
+    !buyerId ||
+    !senderId ||
+    !sellerId ||
+    new Set([senderId, recipientId, buyerId, sellerId]).size !== 4
+  )
+    throw new Error('Invalid participants');
+  const offers = prepareOffers(owner, 0, purchases);
+  if (
+    new Set(offers.map((o) => o.offerId)).size !== purchases ||
+    new Set(offers.map((o) => o.fieldId)).size !== purchases
+  )
+    throw new Error('Duplicate inventory');
+  // The 16 s login phase completes the 30 s pause in non-auth API traffic.
+  sleep(15);
+  return {
+    sender,
+    recipient,
+    buyer,
+    seller,
+    recipientId,
+    buyerId,
+    offers,
+    readers,
+  };
+}
+
+type Data = ReturnType<typeof setup>;
+let readerToken: string | undefined;
+let writerToken: string | undefined;
+
+export function warmup(data: Data) {
+  readerToken = login(data.readers[__VU - 1]);
+}
+
+export default function (data: Data) {
+  const name = exec.scenario.name;
+  const index = exec.scenario.iterationInTest;
+  if (name === 'profile' && index === 0)
+    windowStart.add(exec.scenario.startTime - profileOffsetMs);
+  if (index >= planned[name]) exec.test.abort('Operation budget exceeded');
+  // Match first-use authentication in the write and replacement streams.
+  const senderSlot = name === 'transfer' || name === 'extraTransferSlot';
+  const buyerSlot = name === 'purchase' || name === 'extraPurchaseSlot';
+  const account = senderSlot
+    ? data.sender
+    : buyerSlot
+      ? data.buyer
+      : data.readers[__VU - 1];
+  const writer = senderSlot || buyerSlot;
+  if (writer && !writerToken) writerToken = login(account);
+  const session = writer ? writerToken : readerToken;
+  if (!session) throw new Error('Missing warmed session');
+  windowMs.add(Date.now());
+  switch (name) {
+    case 'profile':
+    case 'extraTransferSlot':
+    case 'extraPurchaseSlot':
+      readProfile(session, account.email);
+      break;
+    case 'offers': {
+      const response = readMarketplaceOffers(session);
+      const offers = jsonField(response, 'data.offers');
+      if (Array.isArray(offers)) offerCount.add(offers.length);
+      if (typeof response.body === 'string')
+        offerLength.add(response.body.length);
+      break;
+    }
+    case 'account':
+      readFinancialAccount(session);
+      break;
+    case 'history':
+      readTransactionHistory(session);
+      break;
+    case 'transfer':
+      group('PERF-007 | Transfer funds', () => {
+        const response = transferFunds(session, data.recipientId, 1);
+        check(response, {
+          'transfer: status is 200': (r) => r.status === 200,
+          'transfer: amount confirmed': (r) =>
+            jsonField(r, 'data.success') === true &&
+            jsonField(r, 'data.amount') === 1,
+        });
+      });
+      break;
+    case 'purchase':
+      group('PERF-008 | Buy field', () => {
+        const offer = data.offers[index];
+        confirmSale(buyOffer(session, offer.offerId), offer, data.buyerId);
+      });
+      break;
+    default:
+      exec.test.abort('Unknown mixed stream');
+  }
+  windowMs.add(Date.now());
+}
+
+export function teardown(data: Data) {
+  if (!data) return;
+  const sold = variant === 'b';
+  group('Verify settled mixed workload', () => {
+    const buyer = login(data.buyer),
+      seller = login(data.seller);
+    readAccount(login(data.sender), sold ? 0 : transfers, 'sender');
+    readAccount(login(data.recipient), sold ? transfers : 0, 'recipient');
+    readAccount(buyer, sold ? 0 : budget, 'buyer');
+    readAccount(seller, sold ? budget : 0, 'seller');
+    verifyFields(buyer, data.offers, sold);
+    verifyFields(seller, data.offers, !sold);
+  });
+}
+
+export function handleSummary(data: {
+  metrics: Record<string, { values: Record<string, number> }>;
+}) {
+  return jsonSummary('mixed-' + variant, {
+    ...data,
+    variant,
+    seconds,
+    planned,
+  });
+}

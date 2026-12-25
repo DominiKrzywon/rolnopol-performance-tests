@@ -4,7 +4,10 @@ import { getProfile } from '../api/users.api.ts';
 import { getMarketplaceOffers } from '../api/marketplace.api.ts';
 import { createAccount } from '../support/accounts.ts';
 import { jsonField } from '../support/json.ts';
-import { getFinancialAccount } from '../api/financial.api.ts';
+import {
+  getFinancialAccount,
+  getTransactionHistory,
+} from '../api/financial.api.ts';
 
 export function registerAccounts(count: number) {
   return Array.from({ length: count }, (_, index) => {
@@ -43,20 +46,28 @@ export function browse(accounts: ReturnType<typeof registerAccounts>) {
     });
   }
 
-  const sessionToken = token;
-  if (!sessionToken) return;
+  if (!token) return;
 
+  readProfile(token, account.email);
+  readMarketplaceOffers(token);
+  readFinancialAccount(token);
+  return token;
+}
+
+export function readProfile(sessionToken: string, expectedEmail: string) {
   group('PERF-003 | Read own profile', () => {
     const response = getProfile(sessionToken);
 
     check(response, {
       'profile: status is 200': (r) => r.status === 200,
       'profile: email is correct': (r) =>
-        jsonField(r, 'data.email') === account.email,
+        jsonField(r, 'data.email') === expectedEmail,
     });
   });
+}
 
-  group('PERF-004 | Browse marketplace offers', () => {
+export function readMarketplaceOffers(sessionToken: string) {
+  return group('PERF-004 | Browse marketplace offers', () => {
     const response = getMarketplaceOffers(sessionToken);
 
     check(response, {
@@ -64,8 +75,11 @@ export function browse(accounts: ReturnType<typeof registerAccounts>) {
       'marketplace: offers is an array': (r) =>
         Array.isArray(jsonField(r, 'data.offers')),
     });
+    return response;
   });
+}
 
+export function readFinancialAccount(sessionToken: string) {
   group('PERF-005 | Read financial account', () => {
     const response = getFinancialAccount(sessionToken);
 
@@ -75,5 +89,15 @@ export function browse(accounts: ReturnType<typeof registerAccounts>) {
         Number.isFinite(jsonField(r, 'data.account.balance')),
     });
   });
-  return sessionToken;
+}
+
+export function readTransactionHistory(sessionToken: string) {
+  group('PERF-006 | Read transaction history', () => {
+    const response = getTransactionHistory(sessionToken);
+    check(response, {
+      'history: status is 200': (r) => r.status === 200,
+      'history: transactions is an array': (r) =>
+        Array.isArray(jsonField(r, 'data.transactions')),
+    });
+  });
 }

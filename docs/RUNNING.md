@@ -2,7 +2,7 @@
 
 Use dedicated local or CI instances only. Run one workload at a time.
 
-[Local setup](#requirements) · [Browsing](#paced-browsing) · [Writes](#perf-007--transfer-funds) · [Monitoring](#local-monitoring) · [GitHub Actions](#github-actions) · [Cloud export](#optional-grafana-cloud-export)
+[Local setup](#requirements) · [Browsing](#paced-browsing) · [Writes](#perf-007--transfer-funds) · [Mixed workload](#mixed-workload-pilot) · [Monitoring](#local-monitoring) · [GitHub Actions](#github-actions) · [Cloud export](#optional-grafana-cloud-export)
 
 ## Requirements
 
@@ -151,6 +151,25 @@ Run `npm run test:arrival` separately to schedule two iterations every three
 seconds for one minute. Compare `results/load/arrival.json` and
 `results/load/arrival.html` with the browsing reports. Both runs use the
 same three reads. The arrival executor controls pacing without a final sleep.
+
+## Mixed workload pilot
+
+Start local monitoring and run one condition at a time. Each command creates
+a fresh dedicated app. Allow about three minutes per condition including
+data preparation, 50 seconds of scheduled traffic and verification.
+
+```sh
+npm run monitoring:up
+npm run test:mixed -- a
+npm run test:mixed -- b
+npm run test:mixed -- c
+```
+
+A schedules the base reads. B adds writes. C adds the same number of profile
+reads instead. In the printed directory under `results/monitor/`, open
+`mix.json` for traffic shares and HTTP 200 latency, `writes.json` for ledger
+and resource samples, and the HTML and JSON reports for k6 checks.
+Keep raw `samples.jsonl` local. See [verification](TEST_PLAN.md#mixed-workload-pilot).
 
 ## Local stress, spike and recovery
 

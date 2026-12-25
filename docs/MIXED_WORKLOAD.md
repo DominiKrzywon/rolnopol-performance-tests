@@ -98,9 +98,16 @@ in-flight work to finish. Recalibrate before comparison if starts drop.
    the [existing report](reports/stateful-workflows.md) as a template.
    Defer latency gates to Stage 12.
 
-## First implementation step
+## Implementation status
 
-Extract individually callable read groups while preserving session and load
-counts. Verify the [existing cases](TEST_CASES.md) before adding the pilot,
-its options, local runner and separate reports. Review pilot counts, VU use
-and final state before running the longer comparison.
+Stage 10.2 exposes four independent reads in [browsing.ts](../tests/journeys/browsing.ts).
+Each function takes a VU's session token and makes one request with its own
+group and checks. Pass the expected email to `readProfile` to verify ownership.
+The existing `browse` journey still signs in once per VU and calls
+`readProfile`, `readMarketplaceOffers` and `readFinancialAccount` in order.
+Only [session smoke](../tests/smoke/session.test.ts) adds `readTransactionHistory`
+after a successful sign-in on this journey.
+
+Stage 10.3 will use the individual operations in the mixed pilot. Define the
+scenario options, data setup, local runner and separate reports. Review pilot
+counts, VU use and final state before running the longer comparison.

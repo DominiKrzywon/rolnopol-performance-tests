@@ -11,20 +11,30 @@ import { validateCloud } from './cloud.mjs';
 const cloud = process.argv[2] === 'cloud';
 const volume = process.argv[2] === 'volume';
 const writes = volume || process.argv[2] === 'writes';
-const monitored = cloud || writes || process.argv[2] === 'monitor';
-const profile = volume ? 'volume' : (process.argv[3] ?? 'browsing');
+const mixed = process.argv[2] === 'mixed';
+if (
+  mixed &&
+  (process.argv.length !== 4 || !['a', 'b', 'c'].includes(process.argv[3]))
+)
+  throw new Error('Choose a, b or c');
+const monitored = mixed || cloud || writes || process.argv[2] === 'monitor';
+const profile = mixed
+  ? 'mixed'
+  : volume
+    ? 'volume'
+    : (process.argv[3] ?? 'browsing');
 const allowed = ['browsing', 'arrival', 'stress', 'spike', 'capacity'];
 if (writes && !volume && !['transfer', 'purchase'].includes(profile))
   throw new Error('Choose transfer or purchase');
 if (writes && !['default', 'immediate'].includes(process.argv[5] ?? 'default'))
   throw new Error('Choose default or immediate');
-if (monitored && !writes && !allowed.includes(profile))
+if (monitored && !mixed && !writes && !allowed.includes(profile))
   throw new Error('Unsupported profile: ' + profile);
 const project = 'rolnopol-smoke-' + process.pid;
 const composeArgs = ['compose', '-p', project];
 if (monitored)
   composeArgs.push('-f', 'compose.yaml', '-f', 'compose.export.yaml');
-if (writes) composeArgs.push('-f', 'compose.writes.yaml');
+if (writes || mixed) composeArgs.push('-f', 'compose.writes.yaml');
 if (volume) {
   if (
     !['10', '100', '1000', '5000'].includes(process.argv[3]) ||
@@ -139,7 +149,7 @@ try {
       project,
       profile,
       cloud,
-      writes ? { profile: statefulProfile, immediate } : undefined,
+      writes || mixed ? { profile: statefulProfile, immediate } : undefined,
     );
   } else if (transfer || purchase) {
     const suite = purchase ? 'purchase' : 'transfer';

@@ -70,3 +70,29 @@ balance, ten returned entries and growing total before each transfer.
 Require 30 successful transfers, a final total of initial size plus 30,
 and balances of 0 and 30 ROL. Two registrations, two logins, 34 account
 reads, 31 history reads and 30 transfers yield 99 requests and 202 checks.
+
+## PERF-011 — Mixed workload pilot
+
+Use [A, B and C](MIXED_WORKLOAD.md) on separate local instances. Each
+condition schedules 50 profiles, 20 offer lists, 15 accounts and eight
+histories. B adds five 1 ROL transfers and two unique 25 ROL field sales.
+C replaces those writes with seven separately tagged profile reads.
+
+| Variant | Business requests | Support requests | Total HTTP | Checks | k6 iterations |
+| ------- | ----------------: | ---------------: | ---------: | -----: | ------------: |
+| A       |                93 |               46 |        139 |    286 |           101 |
+| B       |               100 |               50 |        150 |    308 |           110 |
+| C       |               100 |               50 |        150 |    308 |           110 |
+
+Setup issues 14 registrations, four logins, two funding calls, four balance
+checks, two field creations and two listings. Warm-up adds one login per VU
+(eight in A, ten in B and C). B and C also log in the sender and buyer once
+during their first scheduled slots. Teardown adds four logins, four balance
+reads and two ownership checks. Each HTTP call has two checks plus an ID
+check on each of the eight support balance reads. Only warm-up logins count
+as separate k6 iterations.
+
+Final sender, recipient, buyer and seller balances must be 0, 5, 0 and
+50 ROL in B, or 5, 0, 50 and 0 ROL in A and C. Both fields must belong
+exclusively to the buyer in B and to the seller in the controls, as verified
+against the two participants' field lists.

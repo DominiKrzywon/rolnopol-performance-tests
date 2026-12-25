@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { deliveryReason, verifyDelivery } from './cloud.mjs';
+import { saveMix } from './mixed.mjs';
 import { schedules } from '../tests/stress/schedule.ts';
 import { points, saveAnalysis, stopReason } from './pressure.mjs';
 /* global fetch, AbortSignal */
@@ -82,8 +83,13 @@ async function saveWrites(
       ? 0
       : metrics['http_reqs{operation:fundAccount}'].values.count;
   const samples = records.slice(funding);
+  const expected =
+    suite === 'mixed'
+      ? (metrics['http_reqs{operation:transfer}']?.values.count ?? 0) +
+        (metrics['http_reqs{operation:purchase}']?.values.count ?? 0)
+      : metrics.iterations.values.count;
   if (
-    samples.length !== metrics.iterations.values.count ||
+    samples.length !== expected ||
     samples.some(
       (s) =>
         s.writes !== 4 ||
@@ -109,8 +115,9 @@ async function saveWrites(
   for (const key of ['waitMs', 'heldMs', 'persistMs']) {
     const values = samples.map((sample) => sample[key]).sort((a, b) => a - b);
     const middle = Math.floor(values.length / 2);
-    medianMs[key] =
-      values.length % 2
+    medianMs[key] = !values.length
+      ? null
+      : values.length % 2
         ? values[middle]
         : (values[middle - 1] + values[middle]) / 2;
   }
@@ -127,6 +134,7 @@ async function saveWrites(
 }
 
 export async function monitor(composeArgs, project, profile, cloud, writes) {
+  const mixed = profile === 'mixed';
   const script = profile === 'capacity' ? 'spike' : profile;
   const report = writes ? profile + '-' + writes.profile : script;
   const port = cloud ? 19090 : 9090;
@@ -161,7 +169,7 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
   const writeDashboard = `http://127.0.0.1:3001/d/rolnopol-writes/writes?var-run=${run}&from=${start - 5000}`;
   if (writes) {
     console.log(directory);
-    console.log(writeDashboard + '&to=now&refresh=5s');
+    if (!mixed) console.log(writeDashboard + '&to=now&refresh=5s');
   }
   if (!cloud && !writes)
     console.log(
@@ -188,7 +196,7 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
       '--tag',
       'testid=' + run,
       // CLI outputs replace K6_OUT, so name both destinations together.
-      ...(stages
+      ...(stages || mixed
         ? [
             '--out',
             'experimental-prometheus-rw',
@@ -197,7 +205,7 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
           ]
         : []),
       '/tests/' +
-        (writes ? 'stateful' : stages ? 'stress' : 'load') +
+        (mixed ? 'mixed' : writes ? 'stateful' : stages ? 'stress' : 'load') +
         '/' +
         script +
         '.test.ts',
@@ -240,13 +248,15 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
     writeFileSync(snapshot, '\n');
   }
 
-  const { metrics } = JSON.parse(
+  const summary = JSON.parse(
     readFileSync(resolve(directory, report + '.json'), 'utf8'),
   );
+  const { metrics } = summary;
+  if (mixed) saveMix(directory, summary);
   if (stages) saveAnalysis(directory, stages, metrics, profile);
   const selector = '{testid="' + run + '"}';
   const counters = ['http_reqs', 'iterations'];
-  if (writes)
+  if (writes && !mixed)
     counters.push(
       profile === 'purchase' ? 'successful_purchases' : 'successful_transfers',
     );

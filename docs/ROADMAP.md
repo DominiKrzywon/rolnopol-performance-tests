@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 10 — Mixed workload.** Review the [proposed operation mix](MIXED_WORKLOAD.md), then implement and validate the pilot. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
+**Resume at Stage 10.3 — Mixed workload.** Implement the [pilot](MIXED_WORKLOAD.md) with bounded writer data and separate operation counts. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
 
 On cf9e168, [CI](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769079024) and [Pages redeployment](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769504458) passed. The public index and report 51767111775-1 returned HTTP 200. This redeployment used archived history. A fresh cloud export still needs verification.
 
@@ -14,7 +14,30 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 
 ## Current checkpoint
 
-### Stage 10 — Design proposed
+### Stage 10.2 complete — Independent reads
+
+[Four read groups](../tests/journeys/browsing.ts) now run individually.
+Session still adds history after the three browsing reads. Group and check
+names matched archived JSON for all three profiles.
+
+On 2026-12-25, tests ed903fd with local Stage 10.2 changes ran sequentially
+on fresh Rolnopol 1.128.0 (224c68d) instances. Node 26.14.0, k6 2.4.0,
+Docker Engine 29.10.2, Compose 5.8.1, Linux containers on Windows, 12 shared
+CPUs, 16,700,407,808 bytes shared memory, no service limits, internal network,
+default app settings and no telemetry export.
+
+| Profile                                    | Iterations | HTTP requests | Passing checks |
+| ------------------------------------------ | ---------: | ------------: | -------------: |
+| Session, 4 VUs × 5 rounds                  |         20 |            88 |            176 |
+| Closed, 2 VUs, 3 s pause, 60 s             |         40 |           124 |            248 |
+| Arrival, 2 starts per 3 s, cap 2 VUs, 60 s |         41 |           127 |            254 |
+
+All thresholds passed with zero HTTP failures, interruptions or dropped
+starts. Arrival again exceeded the nominal 40 by one. A boundary start is
+plausible but unconfirmed. Guard writer indices before sending requests.
+Type checking, lint and formatting passed. Stress and spike were not rerun.
+
+### Stage 10.1 — Design proposed
 
 The [experiment plan](MIXED_WORKLOAD.md) defines the traffic unit, controls, data budgets and reporting rules. The pilot and measurements are pending.
 
