@@ -119,6 +119,22 @@ these requests from setup traffic.
 Open `results/smoke/session.html` for the dashboard or inspect
 `results/smoke/session.json` for counters and threshold results.
 
+## PERF-007 — Transfer funds
+
+Run one profile at a time against the dedicated local Compose instance.
+
+```sh
+npm run test:transfer
+npm run test:transfer -- small
+npm run test:transfer -- concurrent
+```
+
+The default smoke profile sends five transfers from one sender. Small and
+concurrent use two and four independent pairs with ten transfers each.
+Each run replaces its own `results/stateful/transfer-<profile>.json` and
+HTML dashboard. Read `transferTps` in JSON and the tagged transfer latency
+alongside the [workload definition](docs/TEST_PLAN.md#transfer-workload).
+
 ## Paced browsing
 
 Run `npm run test:load` with the same local Docker prerequisites as smoke.

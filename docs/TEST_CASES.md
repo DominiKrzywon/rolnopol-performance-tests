@@ -1,7 +1,7 @@
 # Performance test cases
 
 Expected counts below assume successful execution with the default [workload](TEST_PLAN.md).
-The health report is `summary.json`. Authenticated cases share `session.json`.
+The health report is `summary.json`. Browsing cases share `session.json`.
 
 | ID       | Action                      | Expected outcome                                 | Calls | Checks per call |
 | -------- | --------------------------- | ------------------------------------------------ | ----: | --------------: |
@@ -30,3 +30,16 @@ read per completed iteration and two checks per request. Reconcile
 `16 + 3 × completed iterations` with k6 and Prometheus. A rejected read
 normally fails both checks. Inspect the [phase rules](TEST_PLAN.md#bounded-stress-and-spike)
 for the separate overload and recovery criteria.
+
+## PERF-007 — Transfer funds
+
+Each POST to `/api/v1/financial/transfer` must return HTTP 200 and confirm
+a successful transfer of 1 ROL. Each pair adds two registrations, three
+logins, one funding transaction and four account reads. Check status and
+business outcome on each request, plus user ID validity on account reads.
+
+| Profile    | VUs | Transfers per VU | Transfers | Total HTTP | Checks |
+| ---------- | --: | ---------------: | --------: | ---------: | -----: |
+| smoke      |   1 |                5 |         5 |         15 |     34 |
+| small      |   2 |               10 |        20 |         40 |     88 |
+| concurrent |   4 |               10 |        40 |         80 |    176 |

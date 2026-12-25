@@ -73,6 +73,10 @@ function countUsers() {
 }
 
 const reset = process.argv[2] === 'reset';
+const transfer = process.argv[2] === 'transfer';
+const transferProfile = process.argv[3] ?? 'smoke';
+if (transfer && !['smoke', 'small', 'concurrent'].includes(transferProfile))
+  throw new Error('Unsupported transfer profile: ' + transferProfile);
 const arrival = process.argv[2] === 'arrival';
 const load = arrival || process.argv[2] === 'load';
 const report = arrival ? 'arrival' : 'browsing';
@@ -101,6 +105,22 @@ try {
       );
     }
     await monitor(composeArgs, project, profile, cloud);
+  } else if (transfer) {
+    mkdirSync('results/stateful', { recursive: true });
+    compose(
+      'run',
+      '--rm',
+      '--no-deps',
+      '-v',
+      resolve('results/stateful') + ':/results',
+      '-e',
+      `TRANSFER_PROFILE=${transferProfile}`,
+      '-e',
+      `K6_WEB_DASHBOARD_EXPORT=/results/transfer-${transferProfile}.html`,
+      'k6',
+      'run',
+      '/tests/stateful/transfer.test.ts',
+    );
   } else if (load || reset || process.argv[2] === 'session') {
     const before = reset ? countUsers() : undefined;
     compose(

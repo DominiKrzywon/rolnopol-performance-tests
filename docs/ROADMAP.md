@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 9 — Stateful workflows.** Design isolated buyer and seller data, verify initial balances and ownership, then define one deterministic purchase and its cleanup. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
+**Resume at Stage 9.3 — Marketplace purchase performance.** Prepare one buyer and seller per VU and a separate field offer per iteration. Measure PERF-008 purchases with isolated data. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
 
 On cf9e168, [CI](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769079024) and [Pages redeployment](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769504458) passed. The public index and report 51767111775-1 returned HTTP 200. This redeployment used archived history. A fresh cloud export still needs verification.
 
@@ -13,6 +13,29 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 3. Use the [case catalog](TEST_CASES.md) for scenario IDs, [test plan](TEST_PLAN.md) for verification, [coding standards](CODING_STANDARDS.md) for structure and [skills catalog](AGENT_SKILLS.md) for task-specific guidance.
 
 ## Current checkpoint
+
+### Stage 9.1–9.2 — Transfer data and PERF-007
+
+On 2026-12-25, tests a54efc5 plus local transfer changes ran sequentially
+against fresh Rolnopol 1.128.0 (224c68d) instances. Node 26.14.0, k6 2.4.0,
+Docker Engine 29.10.2, Compose 5.8.1, Linux containers on Windows, 12 CPUs
+and 16,700,407,808 bytes shared without service limits. Internal network,
+default API and JSON write settings, no telemetry export. See the
+[transfer workload](TEST_PLAN.md#transfer-workload) for timing and pacing.
+
+| Profile    | VUs | Transfers | HTTP | Checks | Median ms |   p95 ms |    TPS |
+| ---------- | --: | --------: | ---: | -----: | --------: | -------: | -----: |
+| smoke      |   1 |         5 |   15 |     34 |   4009.99 |  4012.10 | 0.2078 |
+| small      |   2 |        20 |   40 |     88 |   7017.04 |  7074.28 | 0.2494 |
+| concurrent |   4 |        40 |   80 |    176 |  15033.66 | 15044.94 | 0.2494 |
+
+All thresholds and balance checks passed with zero HTTP failures. Verified
+JSON counts, HTML output and Compose cleanup. Excluded an initial smoke
+calibration with funding in the first iteration and a five-second timeout.
+The shared ledger queue and one-second JSON write debounce could explain
+the similar throughput at two and four VUs. Repeat with monitoring and a
+controlled write-delay comparison before attributing cause. One run per
+final profile provides exploratory evidence only.
 
 ### Optional Cloud export for pressure profiles
 

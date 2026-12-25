@@ -21,6 +21,7 @@
     "typecheck": "tsc --noEmit",
     "test:smoke": "node infrastructure/smoke.mjs",
     "test:session": "node infrastructure/smoke.mjs session",
+    "test:transfer": "node infrastructure/smoke.mjs transfer",
     "test:reset": "node infrastructure/smoke.mjs reset",
     "test:load": "node infrastructure/smoke.mjs load",
     "test:arrival": "node infrastructure/smoke.mjs arrival"

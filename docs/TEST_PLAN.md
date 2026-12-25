@@ -53,6 +53,30 @@ For a first paced experiment, two VUs with three reads and a three-second
 pause per iteration should stay around 60 reads per 30 seconds. Inspect
 HTTP 429 responses before interpreting throughput as application capacity.
 
+## Transfer workload
+
+Run [PERF-007](TEST_CASES.md#perf-007--transfer-funds) on a fresh instance.
+Setup registers one isolated pair per VU, signs in each sender and funds
+exactly one ROL per planned iteration. Each VU signs in both users and
+checks the starting balances before sending its first transfer. Only the VU
+holds its session tokens. Expect a zero sender balance and the full budget
+on the recipient after the last transfer. Check each pair independently.
+
+Use per-VU iterations with a four-minute scenario cap and one second between
+transfers. The shared ledger queue can hold several writes, so financial
+POSTs allow 30 seconds. Keep the default API limit. Even the largest profile
+uses only 60 financial requests in total including funding and verification.
+Avoid retries on ambiguous write outcomes. Recreate the instance on rerun.
+
+Require all checks, zero HTTP failures and the exact operation counts.
+Inspect `http_req_duration{operation:transfer}` for write latency. The
+custom counter counts confirmed responses. Its built-in rate covers the
+whole run. JSON `transferTps` divides the confirmed count by the interval
+from the earliest first transfer start to the latest last completion,
+including pacing. Missing or incomplete series yield null. Inspect final
+balance checks before accepting the result. These short runs establish
+workload behavior and provide no regression budget.
+
 ## Closed workload experiment
 
 `npm run test:load` runs `constant-vus` for 60 seconds with two VUs and
