@@ -111,7 +111,7 @@ in-flight requests. Server scheduling requires separate instrumentation.
 
 ## Monitored write scaling
 
-Use the [local runner](../README.md#monitored-write-scaling) for PERF-007
+Use the [local runner](RUNNING.md#monitored-write-scaling) for PERF-007
 and PERF-008. Keep the existing per-VU iterations, pacing, API limits and
 account preparation. Compare two and four VUs within each operation.
 Use fresh instances. Preserve the run ID, app and test revisions, resource
@@ -137,7 +137,7 @@ Avoid adding them or attributing persistence time solely to disk latency.
 
 ## History volume
 
-Use the [volume commands](../README.md#history-volume-and-local-write-dashboard)
+Use the [volume commands](RUNNING.md#history-volume-and-local-write-dashboard)
 on fresh local instances. The volume-only preload seeds the first registered
 account through the pinned financial service. Alternating 1 ROL credits and
 debits followed by two 15 ROL credits preserve the starting balance. Assign
@@ -192,7 +192,7 @@ dropped iteration threshold passes.
 
 ## Monitoring
 
-Use the [local monitoring commands](../README.md#local-monitoring). Keep one
+Use the [local monitoring commands](RUNNING.md#local-monitoring). Keep one
 run active at a time because the host runner publishes one shared metrics file.
 Only k6 joins the additional internal telemetry network. The application stays
 on its isolated test network. Grafana allows anonymous viewing and Prometheus
@@ -225,7 +225,7 @@ order. A single pair of runs with matching counts cannot quantify overhead.
 
 ## Bounded stress and spike
 
-Run the [local profiles](../README.md#local-stress-spike-and-recovery)
+Run the [local profiles](RUNNING.md#local-stress-spike-and-recovery)
 sequentially on fresh instances. Run `node --test infrastructure/pressure.test.mjs`
 to verify the analyzer with synthetic samples. Use the same journey and
 three-second pause as closed browsing. At low latency, each VU attempts

@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 10 — Mixed workload.** Define operation shares and data budgets, then reconcile planned and achieved read and write rates. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
+**Resume at Stage 10 — Mixed workload.** Review the [proposed operation mix](MIXED_WORKLOAD.md), then implement and validate the pilot. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
 
 On cf9e168, [CI](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769079024) and [Pages redeployment](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769504458) passed. The public index and report 51767111775-1 returned HTTP 200. This redeployment used archived history. A fresh cloud export still needs verification.
 
@@ -13,6 +13,10 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 3. Use the [case catalog](TEST_CASES.md) for scenario IDs, [test plan](TEST_PLAN.md) for verification, [coding standards](CODING_STANDARDS.md) for structure and [skills catalog](AGENT_SKILLS.md) for task-specific guidance.
 
 ## Current checkpoint
+
+### Stage 10 — Design proposed
+
+The [experiment plan](MIXED_WORKLOAD.md) defines the traffic unit, controls, data budgets and reporting rules. The pilot and measurements are pending.
 
 ### Stage 9.5–9.7 complete — History volume, monitoring and report
 
@@ -91,7 +95,7 @@ final profile provides exploratory evidence only.
 
 Local test:cloud now accepts stress, spike and capacity. The export keeps
 phase labels and dashboard:cloud builds both imports. Verify hosted import
-and receipt with the next authorized Cloud run using the README steps.
+and receipt with the next authorized Cloud run using the [cloud export steps](RUNNING.md#optional-grafana-cloud-export).
 
 ### Stage 8.9 — Phase tables and sustained recovery
 
@@ -163,7 +167,7 @@ observations provide context for the ramp, not regression thresholds.
 
 - Dashboard follow-up on 2026-12-22 with the same local setup, versions and workloads (d04f0d6 plus monitoring and dashboard changes). Both browsing-1797971780515 and arrival-1797971857165 recorded 40 iterations, 124 requests, 248 passing checks and zero HTTP failures. No dropped starts. Verified the new bar gauges and the four-run Prometheus table in Chrome. The dashboard now has 16 panels. Browser verification overlapped the second test, so avoid using its timings as a baseline.
 
-- Local monitoring now retains 30 days. Use [Grafana Builder](../README.md#explore-in-builder-mode) for interactive cloud queries. All four existing runs survived the retention change.
+- Local monitoring now retains 30 days. Use [Grafana Builder](RUNNING.md#explore-in-builder-mode) for interactive cloud queries. All four existing runs survived the retention change.
 
 ### Stage 7 local verification
 
@@ -218,7 +222,7 @@ On 2026-12-23, tests `460bd22` plus local cloud changes ran against Rolnopol 1.1
 
 Run 51767111775 on b031ff9 stored attempt 1 in report-history before Pages returned HTTP 404. Attempt 2 reran closed browsing on Ubuntu 24.04 with Rolnopol 1.128.0 (224c68d), k6 2.4.0, internal Compose and cloud export (2 VUs, 60 s, 3 s pause). Run browsing-1798193299257 completed 40 iterations and 124 requests with eight resource series. Remote write failed with no recorded receiver status. Verify the Pages source and run Redeploy report history on main. Check the next cloud run for receiver diagnostics.
 
-Implemented opt-in publication in Manual load. Local verification used the two archived Stage 7 cloud simulation reports, synthetic Actions metadata and a disposable Git remote. Two sequential publications retained both run paths, and retrying the second produced no duplicate commit. Chrome rendered both filtered cards and both interactive reports. Altered HTML, unexpected metadata and text in numeric samples failed validation. Hosted deployment and branch permissions still need verification. See [setup and retry instructions](../README.md#github-pages-reports).
+Implemented opt-in publication in Manual load. Local verification used the two archived Stage 7 cloud simulation reports, synthetic Actions metadata and a disposable Git remote. Two sequential publications retained both run paths, and retrying the second produced no duplicate commit. Chrome rendered both filtered cards and both interactive reports. Altered HTML, unexpected metadata and text in numeric samples failed validation. Hosted deployment and branch permissions still need verification. See [setup and retry instructions](RUNNING.md#github-pages-reports).
 
 After verifying CI evidence, build a static report index from selected successful runs on `main`. Review the first export for sensitive data before enabling automatic deployment. Publish only approved k6 HTML and sanitized metrics and metadata. Keep raw artifacts, Prometheus and Grafana out of the site.
 
