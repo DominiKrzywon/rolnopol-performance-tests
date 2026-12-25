@@ -45,6 +45,7 @@ configs:
             password_file: /run/secrets/metrics_token
           queue_config:
             batch_send_deadline: 1s
+            retry_on_http_429: true
           write_relabel_configs:
             - action: keep
               source_labels: [testid]

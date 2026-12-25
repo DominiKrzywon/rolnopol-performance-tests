@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
-import { verifyDelivery } from './cloud.mjs';
+import { deliveryReason, verifyDelivery } from './cloud.mjs';
 /* global fetch, AbortSignal */
 
 const docker = promisify(execFile);
@@ -159,7 +159,22 @@ export async function monitor(composeArgs, project, arrival, cloud) {
       port,
       'max(timestamp(k6_http_reqs_total' + selector + '))',
     );
-    await verifyDelivery(Number(last?.value[1]));
+    try {
+      await verifyDelivery(Number(last?.value[1]));
+    } catch (error) {
+      const logs = await docker(
+        'docker',
+        [...composeArgs, 'logs', '--no-color', '--tail', '200', 'prometheus'],
+        { timeout: 5000 },
+      ).catch(() => null);
+      const reason = logs
+        ? deliveryReason(logs.stdout + '\n' + logs.stderr)
+        : 'Prometheus logs unavailable';
+      throw new Error(
+        `Cloud export failed for ${run}. ${reason}. ${error.message}`,
+        { cause: error },
+      );
+    }
     console.log('Remote write queue drained for', run);
   }
 }

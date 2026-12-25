@@ -50,9 +50,10 @@ Publication checks the k6 HTML template and metadata against reviewed
 fingerprints in [pages.mjs](infrastructure/pages.mjs). Review changes to the
 dashboard, metric names, tags and thresholds before updating those fingerprints.
 
-If deployment fails after the history commit, fix the Pages settings and
-re-run the failed job while the original artifact is available. The same test
-attempt keeps its original path. Removing a published run requires removing
+If deployment fails after the history commit, verify the Pages source and run
+**Actions → Redeploy report history → Run workflow** on `main`. This deploys
+the current `report-history` snapshot without running k6 or requiring the
+original Actions artifact. Removing a published run requires removing
 its directory from the history branch and rebuilding the index. Earlier Git
 commits can still contain that report.
 

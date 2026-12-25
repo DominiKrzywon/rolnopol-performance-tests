@@ -93,6 +93,8 @@ On 2026-12-23, tests `460bd22` plus local cloud changes ran against Rolnopol 1.1
 
 ### 7.5 GitHub Pages preview
 
+Run 51767111775 on b031ff9 stored attempt 1 in report-history before Pages returned HTTP 404. Attempt 2 reran closed browsing on Ubuntu 24.04 with Rolnopol 1.128.0 (224c68d), k6 2.4.0, internal Compose and cloud export (2 VUs, 60 s, 3 s pause). Run browsing-1798193299257 completed 40 iterations and 124 requests with eight resource series. Remote write failed with no recorded receiver status. Verify the Pages source and run Redeploy report history on main. Check the next cloud run for receiver diagnostics.
+
 Implemented opt-in publication in Manual load. Local verification used the two archived Stage 7 cloud simulation reports, synthetic Actions metadata and a disposable Git remote. Two sequential publications retained both run paths, and retrying the second produced no duplicate commit. Chrome rendered both filtered cards and both interactive reports. Altered HTML, unexpected metadata and text in numeric samples failed validation. Hosted deployment and branch permissions still need verification. See [setup and retry instructions](../README.md#github-pages-reports).
 
 After verifying CI evidence, build a static report index from selected successful runs on `main`. Review the first export for sensitive data before enabling automatic deployment. Publish only approved k6 HTML and sanitized metrics and metadata. Keep raw artifacts, Prometheus and Grafana out of the site.
