@@ -70,9 +70,12 @@ export async function monitor(composeArgs, project, profile, cloud) {
   const range = stages ? '15m' : '5m';
   const start = Date.now();
   const run = profile + '-' + start;
-  const directory = cloud
-    ? resolve('results/load')
-    : resolve('results/monitor', run);
+  const directory =
+    cloud && stages
+      ? resolve('results/cloud', run)
+      : cloud
+        ? resolve('results/load')
+        : resolve('results/monitor', run);
   mkdirSync(directory, { recursive: true });
   mkdirSync(stats, { recursive: true });
   writeFileSync(snapshot, '\n');
@@ -84,7 +87,7 @@ export async function monitor(composeArgs, project, profile, cloud) {
   if (cloud) writeFileSync('results/cloud-run.txt', run + '\n');
   if (!cloud)
     console.log(
-      `http://127.0.0.1:3001/d/rolnopol/rolnopol?var-run=${run}&from=${start - 5000}&to=${start + (duration + (stages ? 120 : 30)) * 1000}`,
+      `http://127.0.0.1:3001/d/${stages ? 'rolnopol-pressure' : 'rolnopol'}/rolnopol?var-run=${run}&from=${start - 5000}&to=${start + (duration + (stages ? 120 : 30)) * 1000}`,
     );
   const child = spawn(
     'docker',

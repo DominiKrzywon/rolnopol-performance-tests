@@ -14,6 +14,22 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 
 ## Current checkpoint
 
+### Optional Cloud export for pressure profiles
+
+Local test:cloud now accepts stress, spike and capacity. The export keeps
+phase labels and dashboard:cloud builds both imports. Verify hosted import
+and receipt with the next authorized Cloud run using the README steps.
+
+### Stage 8.9 — Phase tables and sustained recovery
+
+Tests 53993b9 plus local analysis changes reused the three archived
+[Stage 8 recordings and environment](reports/stress-and-spike.md).
+The local pressure dashboard filters tables by phase. Recovery offsets
+in seconds (functional / performance / sustained) were stress 1 / 3 / 3
+(88 of 91 windows), spike 0 / 12 / unconfirmed (27 of 91), capacity
+0 / 0 / 0 (91 of 91). Archived recalculations are in recovery.json beside
+the original summaries. New runs include the fields in phases.json.
+
 ### Stage 8 complete — Stress, spike and recovery
 
 The [local report](reports/stress-and-spike.md) records the verified
@@ -23,7 +39,7 @@ in the eight-VU hold. Raising only the dedicated API limit to 300 per
 30 seconds allowed all 480 reads. First qualifying recovery windows
 started at +3 s, +12 s and +0 s respectively. No 5xx occurred. Maximum
 capacity and repeatable latency thresholds remain open. The local profiles
-require monitoring and remain outside CI and cloud export.
+require monitoring and remain outside CI.
 
 ### Stage 8.1 — Local reference
 

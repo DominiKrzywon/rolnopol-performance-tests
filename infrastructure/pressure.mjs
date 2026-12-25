@@ -72,22 +72,33 @@ export function analyze(samples, stages, metrics) {
   const base = phases.baseline;
   const recoveryStart = cursor - stages.at(-1).seconds * 1000;
   let recoverySeconds = null;
+  let functionalSeconds = null;
+  let stableSince = null;
+  let passingWindows = 0;
+  let totalWindows = 0;
   for (let t = recoveryStart; t + 30000 <= cursor; t += 1000) {
     const window = (p) => p.time >= t && p.time < t + 30000;
     const current = stats(reads.filter(window), 30);
     const active = vus.filter(window);
-    if (
+    totalWindows++;
+    const functional =
       active.length >= 28 &&
       active.every((p) => p.value === users) &&
+      current.count > 0 &&
       current.accepted === current.count &&
+      !checks.some((p) => window(p) && !p.value);
+    const offset = (t - recoveryStart) / 1000;
+    if (functional) functionalSeconds ??= offset;
+    if (
+      functional &&
       current.acceptedRps >= base.acceptedRps * 0.9 &&
       current.p95 !== null &&
-      current.p95 <= base.p95 * 1.2 &&
-      !checks.some((p) => window(p) && !p.value)
+      current.p95 <= base.p95 * 1.2
     ) {
-      recoverySeconds = (t - recoveryStart) / 1000;
-      break;
-    }
+      recoverySeconds ??= offset;
+      stableSince ??= offset;
+      passingWindows++;
+    } else stableSince = null;
   }
   const failures = checks.filter((p) => !p.value).length;
   const valid =
@@ -106,6 +117,13 @@ export function analyze(samples, stages, metrics) {
     failures,
     first429: rejected[0]?.phase ?? null,
     recoverySeconds,
+    functionalSeconds,
+    sustainedSeconds:
+      stableSince !== null && stages.at(-1).seconds - stableSince >= 60
+        ? stableSince
+        : null,
+    passingWindows,
+    totalWindows,
     valid,
   };
 }

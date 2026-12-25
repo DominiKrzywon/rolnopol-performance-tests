@@ -162,6 +162,16 @@ p95 at most 120% of baseline. Confirmation comes 30 seconds later. These
 are exploratory criteria. A delayed recovery can reflect the limiter reset
 or sampling noise. A null result means no qualifying window was observed.
 
+### Sustained recovery
+
+In phases.json, functionalSeconds marks the first 30-second window with
+the required VU coverage, reads, no failed checks and only successful reads.
+recoverySeconds also requires rate and latency. sustainedSeconds requires
+every window from that offset through the end to pass, covering at least
+60 seconds. Null means unconfirmed. passingWindows and totalWindows count
+overlapping observations, not independent trials. These extra diagnostics
+leave the existing pass criteria unchanged.
+
 ## Controlled API limit comparison
 
 Run `npm run test:capacity` after the standard spike. The same spike

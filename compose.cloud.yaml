@@ -49,9 +49,9 @@ configs:
           write_relabel_configs:
             - action: keep
               source_labels: [testid]
-              regex: '(browsing|arrival)-[0-9]+'
+              regex: '(browsing|arrival|stress|spike|capacity)-[0-9]+'
             - action: keep
               source_labels: [__name__]
               regex: 'k6_(http_req_duration_p(50|90|95|99)|http_reqs_total|iterations_total|vus|checks_rate|dropped_iterations_total)|docker_(cpu_percent|memory_bytes|received_bytes_total|sent_bytes_total)'
             - action: labelkeep
-              regex: '__name__|testid|service|operation|status|expected_response|check|scenario'
+              regex: '__name__|testid|service|operation|status|expected_response|check|scenario|phase'

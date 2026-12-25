@@ -11,9 +11,7 @@ import { validateCloud } from './cloud.mjs';
 const cloud = process.argv[2] === 'cloud';
 const monitored = cloud || process.argv[2] === 'monitor';
 const profile = process.argv[3] ?? 'browsing';
-const allowed = cloud
-  ? ['browsing', 'arrival']
-  : ['browsing', 'arrival', 'stress', 'spike', 'capacity'];
+const allowed = ['browsing', 'arrival', 'stress', 'spike', 'capacity'];
 if (monitored && !allowed.includes(profile))
   throw new Error('Unsupported profile: ' + profile);
 const project = 'rolnopol-smoke-' + process.pid;

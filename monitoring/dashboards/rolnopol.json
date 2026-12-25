@@ -400,8 +400,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "1000 * last_over_time(k6_http_req_duration_p95{testid=\"$run\",operation=~\"profile|offers|financialAccount\"}[6s])",
-          "legendFormat": "{{operation}} · {{status}}",
+          "expr": "label_replace(1000 * last_over_time(k6_http_req_duration_p95{testid=\"$run\",operation=~\"profile|offers|financialAccount\"}[6s]), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "legendFormat": "{{phase}} · {{operation}} · {{status}}",
           "interval": "2s"
         }
       ],
@@ -409,7 +409,7 @@
     },
     {
       "id": 24,
-      "title": "Operations · final values by HTTP status",
+      "title": "Operations by phase and HTTP status",
       "type": "table",
       "datasource": {
         "type": "prometheus",
@@ -445,35 +445,35 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (operation, status) (last_over_time(k6_http_reqs_total{testid=\"$run\",operation!=\"\"}[$__range]))",
+          "expr": "label_replace(sum by (phase, operation, status) (last_over_time(k6_http_reqs_total{testid=\"$run\",operation!=\"\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "B",
-          "expr": "1000 * max by (operation, status) (last_over_time(k6_http_req_duration_p50{testid=\"$run\",operation!=\"\"}[$__range]))",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p50{testid=\"$run\",operation!=\"\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "C",
-          "expr": "1000 * max by (operation, status) (last_over_time(k6_http_req_duration_p90{testid=\"$run\",operation!=\"\"}[$__range]))",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p90{testid=\"$run\",operation!=\"\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "D",
-          "expr": "1000 * max by (operation, status) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",operation!=\"\"}[$__range]))",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",operation!=\"\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "E",
-          "expr": "1000 * max by (operation, status) (last_over_time(k6_http_req_duration_p99{testid=\"$run\",operation!=\"\"}[$__range]))",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p99{testid=\"$run\",operation!=\"\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
           "format": "table",
           "instant": true,
           "range": false
@@ -497,11 +497,32 @@
               "Value #B": "p50",
               "Value #C": "p90",
               "Value #D": "p95",
-              "Value #E": "p99"
+              "Value #E": "p99",
+              "phase": "Phase"
+            },
+            "indexByName": {
+              "phase": 0,
+              "operation": 1,
+              "status": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "Value #E": 7
             }
           }
         }
-      ]
+      ],
+      "description": "One row per phase, operation and HTTP status. Phase is assigned at iteration start. Unphased includes setup and ordinary load tests.",
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Phase",
+            "desc": false
+          }
+        ]
+      }
     },
     {
       "id": 6,
@@ -654,8 +675,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(k6_checks_rate{testid=\"$run\"}) and on() last_over_time(k6_vus{testid=\"$run\"}[5s])",
-          "legendFormat": "{{check}}",
+          "expr": "label_replace((k6_checks_rate{testid=\"$run\"}) and on() last_over_time(k6_vus{testid=\"$run\"}[5s]), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "legendFormat": "{{phase}} · {{check}}",
           "interval": "2s"
         }
       ],
@@ -904,232 +925,353 @@
     },
     {
       "id": 1,
-      "type": "bargauge",
-      "title": "API reads · p50",
-      "description": "Latest cumulative percentile for each operation and HTTP status in the selected window. Each panel has its own scale.",
-      "gridPos": {
-        "x": 0,
-        "y": 61,
-        "w": 12,
-        "h": 8
-      },
+      "title": "Successful reads · HTTP 200",
+      "type": "table",
       "datasource": {
         "type": "prometheus",
         "uid": "local-prometheus"
       },
+      "gridPos": {
+        "x": 0,
+        "y": 61,
+        "w": 24,
+        "h": 10
+      },
       "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "min": 0,
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^p(50|90|95|99)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
           }
-        },
-        "overrides": []
+        ]
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "1000 * last_over_time(k6_http_req_duration_p50{testid=\"$run\",operation=~\"profile|offers|financialAccount\"}[$__range])",
+          "expr": "label_replace(sum by (phase, operation, status) (last_over_time(k6_http_reqs_total{testid=\"$run\",operation=~\"profile|offers|financialAccount\",status=\"200\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
           "instant": true,
-          "range": false,
-          "legendFormat": "{{operation}} · {{status}}"
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p50{testid=\"$run\",operation=~\"profile|offers|financialAccount\",status=\"200\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p90{testid=\"$run\",operation=~\"profile|offers|financialAccount\",status=\"200\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",operation=~\"profile|offers|financialAccount\",status=\"200\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p99{testid=\"$run\",operation=~\"profile|offers|financialAccount\",status=\"200\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
         }
       ],
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "basic",
-        "showUnfilled": true,
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "operation": "Operation",
+              "status": "HTTP",
+              "Value #A": "Requests",
+              "Value #B": "p50",
+              "Value #C": "p90",
+              "Value #D": "p95",
+              "Value #E": "p99",
+              "phase": "Phase"
+            },
+            "indexByName": {
+              "phase": 0,
+              "operation": 1,
+              "status": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "Value #E": 7
+            }
+          }
         }
+      ],
+      "description": "One row per phase, operation and HTTP status. Phase is assigned at iteration start. Unphased includes setup and ordinary load tests.",
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Phase",
+            "desc": false
+          }
+        ]
       }
     },
     {
       "id": 2,
-      "type": "bargauge",
-      "title": "API reads · p90",
-      "description": "Latest cumulative percentile for each operation and HTTP status in the selected window. Each panel has its own scale.",
-      "gridPos": {
-        "x": 12,
-        "y": 61,
-        "w": 12,
-        "h": 8
-      },
+      "title": "Rate limited reads · HTTP 429",
+      "type": "table",
       "datasource": {
         "type": "prometheus",
         "uid": "local-prometheus"
       },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "min": 0,
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "1000 * last_over_time(k6_http_req_duration_p90{testid=\"$run\",operation=~\"profile|offers|financialAccount\"}[$__range])",
-          "instant": true,
-          "range": false,
-          "legendFormat": "{{operation}} · {{status}}"
-        }
-      ],
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "basic",
-        "showUnfilled": true,
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
-        }
-      }
-    },
-    {
-      "id": 3,
-      "type": "bargauge",
-      "title": "API reads · p95",
-      "description": "Latest cumulative percentile for each operation and HTTP status in the selected window. Each panel has its own scale.",
       "gridPos": {
         "x": 0,
-        "y": 69,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
+        "y": 71,
+        "w": 24,
+        "h": 10
       },
       "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "min": 0,
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^p(50|90|95|99)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
           }
-        },
-        "overrides": []
+        ]
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "1000 * last_over_time(k6_http_req_duration_p95{testid=\"$run\",operation=~\"profile|offers|financialAccount\"}[$__range])",
+          "expr": "label_replace(sum by (phase, operation, status) (last_over_time(k6_http_reqs_total{testid=\"$run\",operation=~\"profile|offers|financialAccount\",status=\"429\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
           "instant": true,
-          "range": false,
-          "legendFormat": "{{operation}} · {{status}}"
-        }
-      ],
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "basic",
-        "showUnfilled": true,
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
-        }
-      }
-    },
-    {
-      "id": 4,
-      "type": "bargauge",
-      "title": "API reads · p99",
-      "description": "Latest cumulative percentile for each operation and HTTP status in the selected window. Each panel has its own scale.",
-      "gridPos": {
-        "x": 12,
-        "y": 69,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "local-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "min": 0,
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
-          }
+          "range": false
         },
-        "overrides": []
-      },
-      "targets": [
         {
-          "refId": "A",
-          "expr": "1000 * last_over_time(k6_http_req_duration_p99{testid=\"$run\",operation=~\"profile|offers|financialAccount\"}[$__range])",
+          "refId": "B",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p50{testid=\"$run\",operation=~\"profile|offers|financialAccount\",status=\"429\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
           "instant": true,
-          "range": false,
-          "legendFormat": "{{operation}} · {{status}}"
+          "range": false
+        },
+        {
+          "refId": "C",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p90{testid=\"$run\",operation=~\"profile|offers|financialAccount\",status=\"429\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",operation=~\"profile|offers|financialAccount\",status=\"429\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p99{testid=\"$run\",operation=~\"profile|offers|financialAccount\",status=\"429\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
         }
       ],
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "basic",
-        "showUnfilled": true,
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "operation": "Operation",
+              "status": "HTTP",
+              "Value #A": "Requests",
+              "Value #B": "p50",
+              "Value #C": "p90",
+              "Value #D": "p95",
+              "Value #E": "p99",
+              "phase": "Phase"
+            },
+            "indexByName": {
+              "phase": 0,
+              "operation": 1,
+              "status": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "Value #E": 7
+            }
+          }
         }
+      ],
+      "description": "One row per phase, operation and HTTP status. Phase is assigned at iteration start. Unphased includes setup and ordinary load tests.",
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Phase",
+            "desc": false
+          }
+        ]
       }
     },
     {
       "id": 15,
-      "type": "bargauge",
-      "title": "Registration and login · p50",
-      "description": "Latest cumulative percentile for each operation and HTTP status in the selected window. Each panel has its own scale.",
-      "gridPos": {
-        "x": 0,
-        "y": 77,
-        "w": 24,
-        "h": 8
-      },
+      "title": "Registration and login",
+      "type": "table",
       "datasource": {
         "type": "prometheus",
         "uid": "local-prometheus"
       },
+      "gridPos": {
+        "x": 0,
+        "y": 81,
+        "w": 24,
+        "h": 10
+      },
       "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "min": 0,
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^p(50|90|95|99)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
           }
-        },
-        "overrides": []
+        ]
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "last_over_time(k6_http_req_duration_p50{testid=\"$run\",operation=~\"register|login\"}[$__range])",
+          "expr": "label_replace(sum by (phase, operation, status) (last_over_time(k6_http_reqs_total{testid=\"$run\",operation=~\"register|login\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
           "instant": true,
-          "range": false,
-          "legendFormat": "{{operation}} · {{status}}"
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p50{testid=\"$run\",operation=~\"register|login\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p90{testid=\"$run\",operation=~\"register|login\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",operation=~\"register|login\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p99{testid=\"$run\",operation=~\"register|login\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
         }
       ],
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "basic",
-        "showUnfilled": true,
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "operation": "Operation",
+              "status": "HTTP",
+              "Value #A": "Requests",
+              "Value #B": "p50",
+              "Value #C": "p90",
+              "Value #D": "p95",
+              "Value #E": "p99",
+              "phase": "Phase"
+            },
+            "indexByName": {
+              "phase": 0,
+              "operation": 1,
+              "status": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "Value #E": 7
+            }
+          }
         }
+      ],
+      "description": "One row per phase, operation and HTTP status. Phase is assigned at iteration start. Unphased includes setup and ordinary load tests.",
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Phase",
+            "desc": false
+          }
+        ]
       }
     }
   ]

@@ -1,0 +1,553 @@
+{
+  "uid": "rolnopol-pressure",
+  "title": "Rolnopol · Stress, spike and recovery",
+  "schemaVersion": 41,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "run",
+        "type": "query",
+        "label": "Run",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "local-prometheus"
+        },
+        "query": "label_values(k6_http_reqs_total{testid=~\"(stress|spike|capacity)-.*\"}, testid)",
+        "refresh": 2,
+        "sort": 2
+      },
+      {
+        "name": "phase",
+        "type": "query",
+        "label": "Table phase",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "local-prometheus"
+        },
+        "query": "label_values(k6_http_reqs_total{testid=\"$run\"}, phase)",
+        "refresh": 2,
+        "sort": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Active virtual users",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(k6_vus{testid=\"$run\"}[4s])",
+          "legendFormat": "VUs",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "HTTP throughput by status",
+      "description": "15s estimate. A series with fewer than two samples has no rate.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(status) (rate(k6_http_reqs_total{testid=\"$run\"}[15s]))",
+          "legendFormat": "HTTP {{status}}",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "CPU · 100% per core",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "docker_cpu_percent{testid=\"$run\"}",
+          "legendFormat": "{{service}}",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Memory",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 13,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "docker_memory_bytes{testid=\"$run\"}",
+          "legendFormat": "{{service}}",
+          "interval": "2s"
+        }
+      ],
+      "maxDataPoints": 1800
+    },
+    {
+      "id": 1,
+      "title": "Successful reads · HTTP 200",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^p(50|90|95|99)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "label_replace(sum by (phase, operation, status) (last_over_time(k6_http_reqs_total{testid=\"$run\",phase=~\"$phase\",operation=~\"profile|offers|financialAccount\",status=\"200\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p50{testid=\"$run\",phase=~\"$phase\",operation=~\"profile|offers|financialAccount\",status=\"200\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p90{testid=\"$run\",phase=~\"$phase\",operation=~\"profile|offers|financialAccount\",status=\"200\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",phase=~\"$phase\",operation=~\"profile|offers|financialAccount\",status=\"200\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p99{testid=\"$run\",phase=~\"$phase\",operation=~\"profile|offers|financialAccount\",status=\"200\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "operation": "Operation",
+              "status": "HTTP",
+              "Value #A": "Requests",
+              "Value #B": "p50",
+              "Value #C": "p90",
+              "Value #D": "p95",
+              "Value #E": "p99",
+              "phase": "Phase"
+            },
+            "indexByName": {
+              "phase": 0,
+              "operation": 1,
+              "status": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "Value #E": 7
+            }
+          }
+        }
+      ],
+      "description": "One row per phase, operation and HTTP status. Phase is assigned at iteration start. Unphased includes setup and ordinary load tests.",
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Phase",
+            "desc": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "title": "Rate limited reads · HTTP 429",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^p(50|90|95|99)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "label_replace(sum by (phase, operation, status) (last_over_time(k6_http_reqs_total{testid=\"$run\",phase=~\"$phase\",operation=~\"profile|offers|financialAccount\",status=\"429\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p50{testid=\"$run\",phase=~\"$phase\",operation=~\"profile|offers|financialAccount\",status=\"429\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p90{testid=\"$run\",phase=~\"$phase\",operation=~\"profile|offers|financialAccount\",status=\"429\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",phase=~\"$phase\",operation=~\"profile|offers|financialAccount\",status=\"429\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p99{testid=\"$run\",phase=~\"$phase\",operation=~\"profile|offers|financialAccount\",status=\"429\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "operation": "Operation",
+              "status": "HTTP",
+              "Value #A": "Requests",
+              "Value #B": "p50",
+              "Value #C": "p90",
+              "Value #D": "p95",
+              "Value #E": "p99",
+              "phase": "Phase"
+            },
+            "indexByName": {
+              "phase": 0,
+              "operation": 1,
+              "status": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "Value #E": 7
+            }
+          }
+        }
+      ],
+      "description": "One row per phase, operation and HTTP status. Phase is assigned at iteration start. Unphased includes setup and ordinary load tests.",
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Phase",
+            "desc": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "title": "Registration and login",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^p(50|90|95|99)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "label_replace(sum by (phase, operation, status) (last_over_time(k6_http_reqs_total{testid=\"$run\",phase=~\"$phase\",operation=~\"register|login\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p50{testid=\"$run\",phase=~\"$phase\",operation=~\"register|login\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p90{testid=\"$run\",phase=~\"$phase\",operation=~\"register|login\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",phase=~\"$phase\",operation=~\"register|login\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "expr": "label_replace(1000 * max by (phase, operation, status) (last_over_time(k6_http_req_duration_p99{testid=\"$run\",phase=~\"$phase\",operation=~\"register|login\"}[$__range])), \"phase\", \"Unphased\", \"phase\", \"^$\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "operation": "Operation",
+              "status": "HTTP",
+              "Value #A": "Requests",
+              "Value #B": "p50",
+              "Value #C": "p90",
+              "Value #D": "p95",
+              "Value #E": "p99",
+              "phase": "Phase"
+            },
+            "indexByName": {
+              "phase": 0,
+              "operation": 1,
+              "status": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "Value #E": 7
+            }
+          }
+        }
+      ],
+      "description": "One row per phase, operation and HTTP status. Phase is assigned at iteration start. Unphased includes setup and ordinary load tests.",
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Phase",
+            "desc": false
+          }
+        ]
+      }
+    }
+  ]
+}

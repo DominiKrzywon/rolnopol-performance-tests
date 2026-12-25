@@ -64,6 +64,10 @@ test('recovery needs a clean window and excludes fast rejections and authenticat
   const result = analyze(samples, schedules.spike, metrics);
   assert.equal(result.valid, true);
   assert.equal(result.recoverySeconds, 10);
+  assert.equal(result.functionalSeconds, 10);
+  assert.equal(result.sustainedSeconds, 10);
+  assert.equal(result.passingWindows, 81);
+  assert.equal(result.totalWindows, 91);
   assert.equal(result.phases.baseline.p95, 10);
   assert.equal(result.phases['hold-8'].p95, null);
   assert.equal(result.phases['hold-8'].rejectedP95, 1);
@@ -80,6 +84,10 @@ test('recovery needs a clean window and excludes fast rejections and authenticat
 test('a failed business check or missing samples invalidate the result', () => {
   const { samples, metrics } = spike();
   samples.at(-1).value = 0;
+  assert.equal(
+    analyze(samples, schedules.spike, metrics).sustainedSeconds,
+    null,
+  );
   assert.equal(analyze(samples, schedules.spike, metrics).valid, false);
   samples.pop();
   assert.throws(() => analyze(samples, schedules.spike, metrics), /Incomplete/);

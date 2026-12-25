@@ -159,7 +159,8 @@ The HTML and k6 summary include authentication and all failed checks.
 The default API limit can produce HTTP 429 and failed checks during overload.
 See the [verification rules](docs/TEST_PLAN.md#bounded-stress-and-spike)
 before interpreting the exit code. Keep raw `samples.jsonl` local.
-The profiles are excluded from cloud export and CI.
+These profiles run locally. Use the optional Cloud commands below to forward
+metrics from a new run. Manual load in CI still supports load and arrival only.
 
 After recording the standard spike, run `npm run test:capacity` locally
 for a controlled comparison. It repeats the same spike with only the
@@ -191,11 +192,16 @@ Each installation has its own data. A fresh installation starts empty.
 
 Follow the printed Grafana link to zoom in on the test. For older runs,
 set the time range first, then select **Run**. Zoom to about 95 seconds around
-a one-minute test. The 24-panel dashboard opens with six summary values.
+a one-minute test. The 22-panel dashboard opens with six summary values.
 Peak HTTP rate uses the highest sampled 15-second rate. Highest read p95
 selects the largest final p95 across profile, offers and financial account
 series. The table shows each operation and HTTP status separately. The
-30-day request panel includes all runs.
+30-day request panel includes all runs. For stress, spike and capacity,
+use the [pressure dashboard](http://127.0.0.1:3001/d/rolnopol-pressure/rolnopol).
+Choose **Table phase** to isolate a stage such as hold-8. Charts retain
+the whole run. All includes unphased setup. Separate tables show 200,
+429 and authentication with one row per phase, operation and HTTP status.
+Percentiles are in milliseconds. An empty 429 table means no matching samples.
 
 Prometheus stores samples for 30 days in the local Docker volume.
 Each run gets its own JSON and HTML in `results/monitor/<testid>/`.
@@ -222,8 +228,26 @@ not upload historical data or populate the local 30-day dashboard.
    Use a recent Docker Compose with support for `!override`, inline configs and
    environment-backed secrets. Archive `results/load/` before reusing a profile.
 4. Run `npm run dashboard:cloud`. In Grafana Cloud, import
-   `results/rolnopol-cloud.json`, select your hosted Prometheus data source,
+   `results/rolnopol-cloud.json` for the overview and
+   `results/rolnopol-pressure-cloud.json` for the pressure dashboard.
+   For each import select your hosted Prometheus data source,
    set the time range and choose the printed test ID under **Run**.
+
+For pressure profiles, choose one command per run after setting the same
+three environment variables. The runner starts its own Prometheus.
+
+```powershell
+npm run test:cloud -- stress
+npm run test:cloud -- spike
+npm run test:cloud -- capacity
+```
+
+Only capacity mounts the raised API limit. Each profile targets the dedicated
+local app. Find HTML, k6 JSON, raw samples and recovery analysis under
+`results/cloud/<testid>/`. Only selected metrics leave the local stack.
+Select the printed Run and Table phase = hold-8 for peak results.
+The capacity profile uses the spike script and report filenames.
+Verify the HTTP total in Explore against the local JSON after each run.
 
 The [export rules](compose.cloud.yaml) forward selected k6 metrics and Docker
 resource samples. URL and request name labels are excluded. The runner checks
