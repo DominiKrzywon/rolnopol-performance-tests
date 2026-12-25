@@ -135,6 +135,24 @@ Inspect the raw per-operation timings in `writes.json` and the tagged
 HTTP duration in the k6 summary. The medians describe separate distributions.
 Avoid adding them or attributing persistence time solely to disk latency.
 
+## History volume
+
+Use the [volume commands](../README.md#history-volume-and-local-write-dashboard)
+on fresh local instances. The volume-only preload seeds the first registered
+account through the pinned financial service. Alternating 1 ROL credits and
+debits followed by two 15 ROL credits preserve the starting balance. Assign
+unique transaction IDs and ordered timestamps. Verify the fixture through
+the public API before the first transfer. Keep JSON debounce at zero.
+
+Each iteration reads the entire account and the first ten transactions,
+then transfers 1 ROL. Pause 400 ms between iterations. All 95 financial
+requests fit the 100-request window. Use the tagged measurement groups
+to exclude balance validation and the final history check. Compare 30
+samples per operation per run, body lengths in JavaScript string units,
+ledger persistence and sampled app and generator memory. The history
+grows during the run, so each size describes the initial state.
+Repeat in reverse order to check for order effects.
+
 ## Closed workload experiment
 
 `npm run test:load` runs `constant-vus` for 60 seconds with two VUs and

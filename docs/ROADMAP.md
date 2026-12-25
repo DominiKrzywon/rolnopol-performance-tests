@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 9.5 — Data volume testing.** Vary initial transaction history while holding balance, pacing, VUs and write configuration fixed. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
+**Resume at Stage 10 — Mixed workload.** Define operation shares and data budgets, then reconcile planned and achieved read and write rates. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
 
 On cf9e168, [CI](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769079024) and [Pages redeployment](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769504458) passed. The public index and report 51767111775-1 returned HTTP 200. This redeployment used archived history. A fresh cloud export still needs verification.
 
@@ -13,6 +13,15 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 3. Use the [case catalog](TEST_CASES.md) for scenario IDs, [test plan](TEST_PLAN.md) for verification, [coding standards](CODING_STANDARDS.md) for structure and [skills catalog](AGENT_SKILLS.md) for task-specific guidance.
 
 ## Current checkpoint
+
+### Stage 9.5–9.7 complete — History volume, monitoring and report
+
+[Stage 9 results and environment](reports/stateful-workflows.md) cover
+PERF-010 at four history sizes in both orders. Median transfer time grew
+from 4.15–4.37 ms to 43.36–44.50 ms with immediate writes. All eight
+runs passed. Use `npm run test:volume -- 1000` with local monitoring.
+The Writes and data volume dashboard supports monitored purchases,
+transfers and volume runs. Longer observations and latency budgets are open.
 
 ### Stage 9.4 — Monitored write scaling
 

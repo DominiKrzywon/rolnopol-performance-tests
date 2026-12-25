@@ -11,6 +11,7 @@
     "monitoring:down": "docker compose -f compose.monitoring.yaml down",
     "test:monitor": "node infrastructure/smoke.mjs monitor",
     "test:writes": "node infrastructure/smoke.mjs writes",
+    "test:volume": "node infrastructure/smoke.mjs volume",
     "test:stress": "node infrastructure/smoke.mjs monitor stress",
     "test:spike": "node infrastructure/smoke.mjs monitor spike",
     "test:capacity": "node infrastructure/smoke.mjs monitor capacity",

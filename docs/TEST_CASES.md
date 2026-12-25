@@ -61,3 +61,12 @@ Verify all three balances and field lists after both responses.
 | small      |   2 |      2 |     10 |       10 |    10 |         56 |    120 |
 | concurrent |   4 |      4 |     20 |       20 |    20 |        112 |    240 |
 | race       |   1 |      2 |      1 |        2 |     1 |         24 |     53 |
+
+## PERF-010 — History volume
+
+One VU executes PERF-005, PERF-006 and PERF-007 in order 30 times.
+Start with 10, 100, 1000 or 5000 sender entries. Check the decreasing
+balance, ten returned entries and growing total before each transfer.
+Require 30 successful transfers, a final total of initial size plus 30,
+and balances of 0 and 30 ROL. Two registrations, two logins, 34 account
+reads, 31 history reads and 30 transfers yield 99 requests and 202 checks.

@@ -77,7 +77,10 @@ async function saveWrites(
     .filter((line) => line.startsWith('PERF_LEDGER '))
     .map((line) => JSON.parse(line.slice('PERF_LEDGER '.length)));
   // All funding completes in setup before any VU starts.
-  const funding = metrics['http_reqs{operation:fundAccount}'].values.count;
+  const funding =
+    suite === 'volume'
+      ? 0
+      : metrics['http_reqs{operation:fundAccount}'].values.count;
   const samples = records.slice(funding);
   if (
     samples.length !== metrics.iterations.values.count ||
@@ -155,7 +158,11 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
   const generator = project + '-generator';
   console.log('Monitoring testid=' + run);
   if (cloud) writeFileSync('results/cloud-run.txt', run + '\n');
-  if (writes) console.log(directory);
+  const writeDashboard = `http://127.0.0.1:3001/d/rolnopol-writes/writes?var-run=${run}&from=${start - 5000}`;
+  if (writes) {
+    console.log(directory);
+    console.log(writeDashboard + '&to=now&refresh=5s');
+  }
   if (!cloud && !writes)
     console.log(
       `http://127.0.0.1:3001/d/${stages ? 'rolnopol-pressure' : 'rolnopol'}/rolnopol?var-run=${run}&from=${start - 5000}&to=${start + (duration + (stages ? 120 : 30)) * 1000}`,
@@ -239,7 +246,10 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
   if (stages) saveAnalysis(directory, stages, metrics, profile);
   const selector = '{testid="' + run + '"}';
   const counters = ['http_reqs', 'iterations'];
-  if (writes) counters.push('successful_' + profile + 's');
+  if (writes)
+    counters.push(
+      profile === 'purchase' ? 'successful_purchases' : 'successful_transfers',
+    );
   for (const name of counters) {
     const [sample] = await query(
       port,
@@ -278,7 +288,7 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
     resources.some((item) => Number(item.value[1]) < 2)
   )
     throw new Error('Incomplete Docker metrics');
-  if (writes)
+  if (writes) {
     await saveWrites(
       directory,
       app,
@@ -289,6 +299,8 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
       selector,
       port,
     );
+    console.log(writeDashboard + '&to=' + Date.now());
+  }
   if (cloud) {
     const [last] = await query(
       port,

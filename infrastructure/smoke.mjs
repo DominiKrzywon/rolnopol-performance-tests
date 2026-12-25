@@ -9,11 +9,12 @@ import { revision } from './app.mjs';
 import { validateCloud } from './cloud.mjs';
 
 const cloud = process.argv[2] === 'cloud';
-const writes = process.argv[2] === 'writes';
+const volume = process.argv[2] === 'volume';
+const writes = volume || process.argv[2] === 'writes';
 const monitored = cloud || writes || process.argv[2] === 'monitor';
-const profile = process.argv[3] ?? 'browsing';
+const profile = volume ? 'volume' : (process.argv[3] ?? 'browsing');
 const allowed = ['browsing', 'arrival', 'stress', 'spike', 'capacity'];
-if (writes && !['transfer', 'purchase'].includes(profile))
+if (writes && !volume && !['transfer', 'purchase'].includes(profile))
   throw new Error('Choose transfer or purchase');
 if (writes && !['default', 'immediate'].includes(process.argv[5] ?? 'default'))
   throw new Error('Choose default or immediate');
@@ -24,6 +25,15 @@ const composeArgs = ['compose', '-p', project];
 if (monitored)
   composeArgs.push('-f', 'compose.yaml', '-f', 'compose.export.yaml');
 if (writes) composeArgs.push('-f', 'compose.writes.yaml');
+if (volume) {
+  if (
+    !['10', '100', '1000', '5000'].includes(process.argv[3]) ||
+    process.argv.length !== 4
+  )
+    throw new Error('Choose a history size of 10, 100, 1000 or 5000');
+  process.env.VOLUME_HISTORY = process.argv[3];
+  composeArgs.push('-f', 'compose.volume.yaml');
+}
 if (cloud) {
   validateCloud();
   composeArgs.push('-f', 'compose.cloud.yaml');
@@ -80,12 +90,14 @@ function countUsers() {
 
 const reset = process.argv[2] === 'reset';
 const immediate = writes
-  ? process.argv[5] === 'immediate'
+  ? volume || process.argv[5] === 'immediate'
   : process.argv[2] === 'immediate';
-const transfer = immediate || process.argv[2] === 'transfer';
+const transfer =
+  process.argv[2] === 'immediate' || process.argv[2] === 'transfer';
 const purchase = process.argv[2] === 'purchase';
-const statefulProfile = writes ? process.argv[4] : (process.argv[3] ?? 'smoke');
-if (writes && !['small', 'concurrent'].includes(statefulProfile))
+const statefulProfile =
+  writes && !volume ? process.argv[4] : (process.argv[3] ?? 'smoke');
+if (writes && !volume && !['small', 'concurrent'].includes(statefulProfile))
   throw new Error('Choose small or concurrent for monitored writes');
 const profiles = ['smoke', 'small', 'concurrent'];
 if (purchase) profiles.push('race');

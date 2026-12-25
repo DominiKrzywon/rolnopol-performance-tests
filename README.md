@@ -175,6 +175,28 @@ Inspect the k6 JSON and HTML for HTTP timing and business throughput.
 `writes.json` contains ledger timings and sampled CPU and memory peaks.
 See the [measurement method](docs/TEST_PLAN.md#monitored-write-scaling).
 
+## History volume and local write dashboard
+
+Start `npm run monitoring:up`, then run one size at a time.
+
+```sh
+npm run test:volume -- 10
+npm run test:volume -- 100
+npm run test:volume -- 1000
+npm run test:volume -- 5000
+```
+
+Each run starts with the selected sender history and 30 ROL. One VU
+repeats an account read, a ten-entry history page and a 1 ROL transfer
+30 times. See [volume methodology](docs/TEST_PLAN.md#history-volume).
+
+Both `test:volume` and `test:writes` print the live link to
+[Writes and data volume](http://127.0.0.1:3001/d/rolnopol-writes/writes).
+For older results select the time range first, then choose the Run ID
+from `results/monitor/`. The p50 and p95 charts follow k6 export windows.
+Use the tagged JSON summary for full-run percentiles and `writes.json`
+for ledger timings and resource peaks. See the [Stage 9 report](docs/reports/stateful-workflows.md).
+
 ## Paced browsing
 
 Run `npm run test:load` with the same local Docker prerequisites as smoke.

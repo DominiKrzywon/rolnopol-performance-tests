@@ -1,0 +1,15 @@
+services:
+  rolnopol:
+    command:
+      [
+        'node',
+        '--import',
+        '/probe.mjs',
+        '--import',
+        '/seed.mjs',
+        'api/index.js',
+      ]
+    environment:
+      VOLUME_HISTORY: ${VOLUME_HISTORY:?Missing history size}
+    volumes:
+      - ./infrastructure/volume-seed.mjs:/seed.mjs:ro

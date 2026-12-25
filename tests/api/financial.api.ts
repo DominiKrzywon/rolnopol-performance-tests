@@ -40,9 +40,9 @@ export function getFinancialAccount(token: string) {
   );
 }
 
-export function getTransactionHistory(token: string) {
+export function getTransactionHistory(token: string, limit?: number) {
   return http.get(
-    `${baseUrl}/financial/transactions`,
+    `${baseUrl}/financial/transactions${limit ? '?limit=' + limit : ''}`,
     bearerParams(token, 'transactionHistory'),
   );
 }
