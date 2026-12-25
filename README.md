@@ -5,7 +5,7 @@ A k6 and TypeScript project for testing a dedicated Rolnopol instance. Target on
 Browse the [published k6 reports](https://dominikrzywon.github.io/rolnopol-performance-tests/),
 explore the [monitoring screenshot](#monitoring-preview),
 [run the health check](#perf-001--application-health-check) or review the
-[implementation plan](docs/ROADMAP.md#stage-7-implementation-plan).
+[implementation plan](docs/ROADMAP.md#current-checkpoint).
 
 ## GitHub Actions
 
@@ -134,6 +134,40 @@ Run `npm run test:arrival` separately to schedule two iterations every three
 seconds for one minute. Compare `results/load/arrival.json` and
 `results/load/arrival.html` with the browsing reports. Both runs use the
 same three reads. The arrival executor controls pacing without a final sleep.
+
+## Local stress, spike and recovery
+
+Run one command at a time with the same Docker prerequisites as smoke.
+Both profiles require local monitoring. The aliases run
+`test:monitor -- stress` and `test:monitor -- spike` respectively.
+
+```powershell
+npm run monitoring:up
+npm run test:stress
+npm run test:spike
+```
+
+Both use eight setup accounts and repeat the three paced browsing reads.
+Stress holds 2, 3, 4, 6 and 8 VUs for one minute each with 15-second
+transitions. Spike goes from 2 to 8 in one second and holds for one minute.
+Both return to 2 for two minutes. Budget 8m15s and 4m02s respectively
+plus setup, final iterations and cleanup.
+
+Open `results/monitor/<testid>/phases.json` for HTTP 200 latency in
+milliseconds, accepted reads per second, rejected reads, 5xx and recovery.
+The HTML and k6 summary include authentication and all failed checks.
+The default API limit can produce HTTP 429 and failed checks during overload.
+See the [verification rules](docs/TEST_PLAN.md#bounded-stress-and-spike)
+before interpreting the exit code. Keep raw `samples.jsonl` local.
+The profiles are excluded from cloud export and CI.
+
+After recording the standard spike, run `npm run test:capacity` locally
+for a controlled comparison. It repeats the same spike with only the
+dedicated container's API allowance raised from 100 to 300 per 30 seconds.
+The `capacity-<testid>` directory retains the spike script's filenames.
+This tests whether the default limit constrains throughput at eight VUs.
+It does not establish maximum capacity.
+Review the [local measurements and limitations](docs/reports/stress-and-spike.md).
 
 ## Local monitoring
 

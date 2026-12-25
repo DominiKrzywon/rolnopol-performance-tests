@@ -10,6 +10,12 @@ import { validateCloud } from './cloud.mjs';
 
 const cloud = process.argv[2] === 'cloud';
 const monitored = cloud || process.argv[2] === 'monitor';
+const profile = process.argv[3] ?? 'browsing';
+const allowed = cloud
+  ? ['browsing', 'arrival']
+  : ['browsing', 'arrival', 'stress', 'spike', 'capacity'];
+if (monitored && !allowed.includes(profile))
+  throw new Error('Unsupported profile: ' + profile);
 const project = 'rolnopol-smoke-' + process.pid;
 const composeArgs = ['compose', '-p', project];
 if (monitored)
@@ -26,6 +32,21 @@ const app = process.env.ROLNOPOL_REPO || '../rolnopol-app/rolnopol';
 const build = resolve('results/build');
 mkdirSync('results/smoke', { recursive: true });
 mkdirSync(build, { recursive: true });
+if (monitored && profile === 'capacity') {
+  const settings = execFileSync(
+    'git',
+    ['-C', app, 'show', revision + ':data/settings.js'],
+    { encoding: 'utf8' },
+  );
+  const original = '  RATE_LIMIT_MAX_REQUESTS: 100,';
+  if (settings.split(original).length !== 2)
+    throw new Error('Review the pinned API limit before running capacity');
+  writeFileSync(
+    'results/capacity-settings.js',
+    settings.replace(original, '  RATE_LIMIT_MAX_REQUESTS: 300,'),
+  );
+  composeArgs.push('-f', 'compose.capacity.yaml');
+}
 execFileSync(
   'git',
   ['-C', app, 'archive', '--output', resolve(build, 'rolnopol.tar'), revision],
@@ -71,7 +92,17 @@ try {
     ...(cloud ? ['stats', 'prometheus'] : []),
   );
   if (monitored) {
-    await monitor(composeArgs, project, process.argv[3] === 'arrival', cloud);
+    if (profile === 'capacity') {
+      compose(
+        'exec',
+        '-T',
+        'rolnopol',
+        'node',
+        '-e',
+        "if (require('./data/settings.js').RATE_LIMIT_MAX_REQUESTS !== 300) process.exit(1)",
+      );
+    }
+    await monitor(composeArgs, project, profile, cloud);
   } else if (load || reset || process.argv[2] === 'session') {
     const before = reset ? countUsers() : undefined;
     compose(

@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 8 — Stress and spike.** Start by defining a bounded local ramp, stop conditions and recovery measurements. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
+**Resume at Stage 9 — Stateful workflows.** Design isolated buyer and seller data, verify initial balances and ownership, then define one deterministic purchase and its cleanup. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
 
 On cf9e168, [CI](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769079024) and [Pages redeployment](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769504458) passed. The public index and report 51767111775-1 returned HTTP 200. This redeployment used archived history. A fresh cloud export still needs verification.
 
@@ -13,6 +13,38 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 3. Use the [case catalog](TEST_CASES.md) for scenario IDs, [test plan](TEST_PLAN.md) for verification, [coding standards](CODING_STANDARDS.md) for structure and [skills catalog](AGENT_SKILLS.md) for task-specific guidance.
 
 ## Current checkpoint
+
+### Stage 8 complete — Stress, spike and recovery
+
+The [local report](reports/stress-and-spike.md) records the verified
+2026-12-25 runs, environment and excluded attempts. Stress reached the
+first 429 at four VUs. Stress and spike each accepted 200 of 480 reads
+in the eight-VU hold. Raising only the dedicated API limit to 300 per
+30 seconds allowed all 480 reads. First qualifying recovery windows
+started at +3 s, +12 s and +0 s respectively. No 5xx occurred. Maximum
+capacity and repeatable latency thresholds remain open. The local profiles
+require monitoring and remain outside CI and cloud export.
+
+### Stage 8.1 — Local reference
+
+On 2026-12-25, three sequential monitored runs used fresh Rolnopol 1.128.0
+instances (224c68d), tests bdadd71 (local Stage 8 changes in progress,
+unchanged browsing workload), Node 26.14.0, k6 2.4.0, Docker Engine 29.10.2,
+Compose 5.8.1, Linux containers on Windows, 12 shared CPUs and 16,700,420,096
+bytes of shared memory without per-service limits. Internal Compose network,
+Prometheus 3.5.1, Grafana 12.3.1, nginx 1.28.2, two-second telemetry targets.
+Each run used two constant VUs, three sequential reads and a three-second
+pause for 60 seconds. Each passed all thresholds with 40 iterations, 124
+requests, 248 passing checks, no HTTP failures and eight resource series.
+
+| Browsing run           | Profile p95 ms | Offers p95 ms | Account p95 ms | Peak app CPU % | Peak k6 CPU % |
+| ---------------------- | -------------: | ------------: | -------------: | -------------: | ------------: |
+| browsing-1798196533518 |           8.73 |          8.63 |           5.70 |          12.40 |          4.29 |
+| browsing-1798196609901 |           8.82 |          7.28 |           5.09 |          16.98 |          2.82 |
+| browsing-1798196686025 |           8.68 |          7.68 |           2.92 |          13.60 |          4.61 |
+
+Final per-operation HTTP 200 percentiles cover 40 samples each. These
+observations provide context for the ramp, not regression thresholds.
 
 - Stages 0–3 complete. PERF-001 through PERF-005 passed. Health now runs in the VU function, pauses outside the group and exports its own summary. The financial API module and VS Code settings are tracked.
 - Local verification on 2026-12-21 used Rolnopol 1.128.0 (`224c68d`), tests `d407373` plus the local health fix, Node 26.14.0, k6 2.4.0 and Docker 29.10.2 on an internal Compose network. Docker reported 12 CPUs and 16,700,407,808 bytes of memory shared across workloads. Compose sets no per-service limits.

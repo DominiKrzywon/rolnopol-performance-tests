@@ -123,21 +123,54 @@ and repeated scrapes can read the same snapshot. To estimate monitoring
 overhead, repeat comparable monitored and unmonitored runs in alternating
 order. A single pair of runs with matching counts cannot quantify overhead.
 
-## Planning higher concurrency
+## Bounded stress and spike
 
-After monitoring is available, start with a bounded manual ramp on the
-dedicated instance. Prepare accounts for peak concurrency and verify setup
-timeouts before increasing VUs. Keep a low-load recovery period after the peak.
-Record achieved request rates, HTTP 429 separately from 5xx, latency by
-operation, generator headroom and application CPU and memory.
+Run the [local profiles](../README.md#local-stress-spike-and-recovery)
+sequentially on fresh instances. Run `node --test infrastructure/pressure.test.mjs`
+to verify the analyzer with synthetic samples. Use the same journey and
+three-second pause as closed browsing. At low latency, each VU attempts
+about 30 reads per 30 seconds. Expect the first 429 near four VUs. Limit
+window alignment and bursts can move the first rejection across stages.
 
-For example, ten VUs repeating three reads with a three-second pause could
-approach 300 reads per 30 seconds from one IP. This exceeds the shared limit
-of 100. Treat throttling as a rate-limit observation. A capacity claim needs
-separate evidence of saturation. Review stop conditions before each ramp.
+The [schedule](../tests/stress/schedule.ts) controls both k6 stages and
+analysis boundaries. Prometheus labels refer to the phase at iteration
+start. The report assigns reads by response completion in half-open windows
+relative to k6 scenario start. A request can straddle a boundary. Compare
+the raw observations for short stages because 15-second Grafana rates
+may miss single samples. The dashboard percentiles accumulate per series,
+including the phase label. Use the report for the time to recovery.
 
-Keep the normal limiter for throttling tests. At 224c68d, NODE_ENV=test
-raises several limits to one million but also changes JSON write timing and
-database initialization in api/index.js. For a separate capacity experiment,
-prefer a documented change to only the relevant limit in an isolated build.
-Changing the application working tree alone does not affect git archive.
+Keep all checks active. Validate registration, login, baseline, request
+counts, check counts, peak VUs and telemetry. Reject unexpected statuses,
+failed checks beyond the two per HTTP 429 and unconfirmed recovery.
+Keep HTTP 429 in the HTTP failure count. Inspect baseline and hold phases
+independently. The 30-second watchdog stops on more than 5% 5xx with at
+least 20 samples after the first 30 seconds, three consecutive transport
+failures, failed authentication or container memory above 85% of its limit.
+Polling and output buffering can delay detection. Allow 90 seconds for setup,
+10 seconds for VU retirement and 15 seconds for final iterations. The runner
+allows the scheduled duration plus 120 seconds for the generator.
+
+For each phase, compute p50, p95 and p99 by linear interpolation on HTTP
+200 reads, pooled and per operation. Keep 429 p95 separate. Exclude setup
+and login from read rates. A small sample makes p99 especially unstable.
+For recovery, scan forward in one-second steps after the scheduled descent.
+Report the start of the first 30-second window with at least 28 one-second
+VU observations all at two, no failed checks or rejected reads, at least
+90% of the same run's baseline accepted read rate and pooled successful
+p95 at most 120% of baseline. Confirmation comes 30 seconds later. These
+are exploratory criteria. A delayed recovery can reflect the limiter reset
+or sampling noise. A null result means no qualifying window was observed.
+
+## Controlled API limit comparison
+
+Run `npm run test:capacity` after the standard spike. The same spike
+script attempts about 240 reads per 30 seconds at peak. The runner
+extracts settings from the pinned revision, checks for the exact default
+and mounts a copy with only RATE_LIMIT_MAX_REQUESTS set to 300 read-only
+in the dedicated container. Verify the mounted value before k6 starts.
+Keep NODE_ENV unchanged because test mode also changes JSON write timing
+and database initialization. Require zero failed checks in this variant.
+Compare accepted reads per second, status counts, successful latency and
+sampled CPU and memory for both services. Further capacity claims require
+separate evidence of saturation and repeated runs.

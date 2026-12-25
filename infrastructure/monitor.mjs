@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { deliveryReason, verifyDelivery } from './cloud.mjs';
+import { schedules } from '../tests/stress/schedule.ts';
+import { points, saveAnalysis, stopReason } from './pressure.mjs';
 /* global fetch, AbortSignal */
 
 const docker = promisify(execFile);
@@ -26,12 +28,15 @@ async function sample(app, generator, run, snapshot) {
     { timeout: 8000 },
   );
   const lines = [];
+  let memoryPressure = false;
   for (const row of stdout.trim().split('\n')) {
     const stats = JSON.parse(row);
     const service = stats.Name === generator ? 'k6' : 'rolnopol';
     const labels = '{testid="' + run + '",service="' + service + '"}';
     const [rx, tx] = stats.NetIO.split('/').map(bytes);
     const memory = bytes(stats.MemUsage.split('/')[0]);
+    if (memory > 0.85 * bytes(stats.MemUsage.split('/')[1]))
+      memoryPressure = true;
     lines.push(
       'docker_cpu_percent' + labels + ' ' + parseFloat(stats.CPUPerc),
       'docker_memory_bytes' + labels + ' ' + memory,
@@ -40,6 +45,7 @@ async function sample(app, generator, run, snapshot) {
     );
   }
   writeFileSync(snapshot, lines.join('\n') + '\n');
+  return memoryPressure;
 }
 
 async function query(port, expression) {
@@ -53,14 +59,17 @@ async function query(port, expression) {
   return (await response.json()).data.result;
 }
 
-export async function monitor(composeArgs, project, arrival, cloud) {
+export async function monitor(composeArgs, project, profile, cloud) {
+  const report = profile === 'capacity' ? 'spike' : profile;
   const port = cloud ? 19090 : 9090;
   const stats = cloud ? 'results/cloud-stats' : 'results/telemetry';
   const snapshot = resolve(stats, 'metrics.txt');
   await query(port, 'vector(1)');
-  const report = arrival ? 'arrival' : 'browsing';
+  const stages = schedules[report];
+  const duration = stages?.reduce((sum, stage) => sum + stage.seconds, 0) ?? 60;
+  const range = stages ? '15m' : '5m';
   const start = Date.now();
-  const run = report + '-' + start;
+  const run = profile + '-' + start;
   const directory = cloud
     ? resolve('results/load')
     : resolve('results/monitor', run);
@@ -75,7 +84,7 @@ export async function monitor(composeArgs, project, arrival, cloud) {
   if (cloud) writeFileSync('results/cloud-run.txt', run + '\n');
   if (!cloud)
     console.log(
-      `http://127.0.0.1:3001/d/rolnopol/rolnopol?var-run=${run}&from=${start - 5000}&to=${start + 90000}`,
+      `http://127.0.0.1:3001/d/rolnopol/rolnopol?var-run=${run}&from=${start - 5000}&to=${start + (duration + (stages ? 120 : 30)) * 1000}`,
     );
   const child = spawn(
     'docker',
@@ -94,7 +103,16 @@ export async function monitor(composeArgs, project, arrival, cloud) {
       'run',
       '--tag',
       'testid=' + run,
-      '/tests/load/' + report + '.test.ts',
+      // CLI outputs replace K6_OUT, so name both destinations together.
+      ...(stages
+        ? [
+            '--out',
+            'experimental-prometheus-rw',
+            '--out',
+            'json=/results/samples.jsonl',
+          ]
+        : []),
+      '/tests/' + (stages ? 'stress' : 'load') + '/' + report + '.test.ts',
     ],
     { stdio: 'inherit' },
   );
@@ -110,10 +128,22 @@ export async function monitor(composeArgs, project, arrival, cloud) {
     while (running) {
       await delay(500);
       if (!running) break;
+      let memoryPressure;
       try {
-        await sample(app, generator, run, snapshot);
+        memoryPressure = await sample(app, generator, run, snapshot);
       } catch (error) {
         if (running) console.warn(error.message);
+      }
+      if (running && stages) {
+        const reason = memoryPressure
+          ? 'Container memory above 85%'
+          : Date.now() - start > (duration + 120) * 1000
+            ? 'Run timeout'
+            : stopReason(points(directory), Date.now());
+        if (reason) {
+          await docker('docker', ['stop', '-t', '5', generator]);
+          throw new Error(reason);
+        }
       }
     }
     const code = await finished;
@@ -125,13 +155,21 @@ export async function monitor(composeArgs, project, arrival, cloud) {
   const { metrics } = JSON.parse(
     readFileSync(resolve(directory, report + '.json'), 'utf8'),
   );
+  if (stages) saveAnalysis(directory, stages, metrics, profile);
   const selector = '{testid="' + run + '"}';
   for (const name of ['http_reqs', 'iterations']) {
     const [sample] = await query(
       port,
-      'sum(last_over_time(k6_' + name + '_total' + selector + '[5m]))',
+      'sum(last_over_time(k6_' +
+        name +
+        '_total' +
+        selector +
+        '[' +
+        range +
+        ']))',
     );
-    const count = Number(sample?.value[1]);
+    if (!sample) throw new Error('Missing Prometheus series for ' + name);
+    const count = Number(sample.value[1]);
     if (count !== metrics[name].values.count)
       throw new Error(name + ' mismatch: ' + count);
     console.log(name, count);
@@ -144,7 +182,10 @@ export async function monitor(composeArgs, project, arrival, cloud) {
         'received_bytes_total',
         'sent_bytes_total',
       ].map((metric) =>
-        query(port, 'count_over_time(docker_' + metric + selector + '[5m])'),
+        query(
+          port,
+          'count_over_time(docker_' + metric + selector + '[' + range + '])',
+        ),
       ),
     )
   ).flat();

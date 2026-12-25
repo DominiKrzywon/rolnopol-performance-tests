@@ -23,3 +23,10 @@ response times. See [the closed workload experiment](TEST_PLAN.md#closed-workloa
 
 The [open workload experiment](TEST_PLAN.md#open-workload-experiment) uses
 the same cases with two registrations and one login per VU that receives work.
+
+The local stress and spike workloads reuse PERF-002 through PERF-005.
+Setup creates eight accounts. Expect eight successful logins, one of each
+read per completed iteration and two checks per request. Reconcile
+`16 + 3 × completed iterations` with k6 and Prometheus. A rejected read
+normally fails both checks. Inspect the [phase rules](TEST_PLAN.md#bounded-stress-and-spike)
+for the separate overload and recovery criteria.

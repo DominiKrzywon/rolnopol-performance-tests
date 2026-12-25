@@ -1,0 +1,4 @@
+services:
+  rolnopol:
+    volumes:
+      - ./results/capacity-settings.js:/app/data/settings.js:ro
