@@ -166,10 +166,13 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
   const generator = project + '-generator';
   console.log('Monitoring testid=' + run);
   if (cloud) writeFileSync('results/cloud-run.txt', run + '\n');
-  const writeDashboard = `http://127.0.0.1:3001/d/rolnopol-writes/writes?var-run=${run}&from=${start - 5000}`;
+  const dashboardPath = mixed
+    ? 'rolnopol-mixed/mixed-workload'
+    : 'rolnopol-writes/writes';
+  const writeDashboard = `http://127.0.0.1:3001/d/${dashboardPath}?var-run=${run}&from=${start - 5000}`;
   if (writes) {
     console.log(directory);
-    if (!mixed) console.log(writeDashboard + '&to=now&refresh=5s');
+    console.log(writeDashboard + '&to=now&refresh=5s');
   }
   if (!cloud && !writes)
     console.log(

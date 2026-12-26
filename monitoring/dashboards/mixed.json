@@ -1,0 +1,872 @@
+{
+  "uid": "rolnopol-mixed",
+  "title": "Mixed workload",
+  "schemaVersion": 41,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "run",
+        "type": "query",
+        "label": "Run",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "local-prometheus"
+        },
+        "query": "label_values(k6_http_reqs_total{testid=~\"mixed-(full-)?[abc]-default-.*\"}, testid)",
+        "refresh": 2,
+        "sort": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Business requests",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"profile|offers|account|history|extraTransferSlot|extraPurchaseSlot|transfer|purchase\",operation!=\"login\"}[$__range]))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Business requests"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "description": "Run counters. Include the whole run in the time range."
+    },
+    {
+      "id": 2,
+      "title": "Base reads",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"profile|offers|account|history\",operation!=\"login\"}[$__range]))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Base reads"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "description": "Run counters. Include the whole run in the time range."
+    },
+    {
+      "id": 3,
+      "title": "Extra reads · C",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"extraTransferSlot|extraPurchaseSlot\",operation!=\"login\"}[$__range])) or (0 * sum(last_over_time(k6_http_reqs_total{testid=\"$run\"}[$__range])))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Extra reads · C"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "description": "Run counters. Include the whole run in the time range."
+    },
+    {
+      "id": 4,
+      "title": "Writes · B",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"transfer|purchase\",operation!=\"login\"}[$__range])) or (0 * sum(last_over_time(k6_http_reqs_total{testid=\"$run\"}[$__range])))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Writes · B"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "description": "Run counters. Include the whole run in the time range."
+    },
+    {
+      "id": 5,
+      "title": "HTTP failures",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(last_over_time(k6_http_reqs_total{testid=\"$run\",expected_response=\"false\"}[$__range])) or (0 * sum(last_over_time(k6_http_reqs_total{testid=\"$run\"}[$__range])))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "HTTP failures"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "description": "Includes setup, login and verification."
+    },
+    {
+      "id": 6,
+      "title": "Dropped starts",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(last_over_time(k6_dropped_iterations_total{testid=\"$run\"}[$__range])) or (0 * sum(last_over_time(k6_http_reqs_total{testid=\"$run\"}[$__range])))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Dropped starts"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "description": "Run counters. Include the whole run in the time range."
+    },
+    {
+      "id": 7,
+      "title": "Planned share",
+      "type": "bargauge",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "decimals": 1,
+          "max": 100,
+          "color": {
+            "mode": "continuous-BlPu"
+          },
+          "displayName": "${__field.labels.scenario}"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sort_desc(label_replace(vector(53.763440860215056) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?a-default-.*\"}[$__range])), \"scenario\", \"profile\", \"__name__\", \".*\") or label_replace(vector(21.50537634408602) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?a-default-.*\"}[$__range])), \"scenario\", \"offers\", \"__name__\", \".*\") or label_replace(vector(16.129032258064516) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?a-default-.*\"}[$__range])), \"scenario\", \"account\", \"__name__\", \".*\") or label_replace(vector(8.602150537634408) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?a-default-.*\"}[$__range])), \"scenario\", \"history\", \"__name__\", \".*\") or label_replace(vector(50) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?b-default-.*\"}[$__range])), \"scenario\", \"profile\", \"__name__\", \".*\") or label_replace(vector(20) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?b-default-.*\"}[$__range])), \"scenario\", \"offers\", \"__name__\", \".*\") or label_replace(vector(15) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?b-default-.*\"}[$__range])), \"scenario\", \"account\", \"__name__\", \".*\") or label_replace(vector(8) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?b-default-.*\"}[$__range])), \"scenario\", \"history\", \"__name__\", \".*\") or label_replace(vector(5) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?b-default-.*\"}[$__range])), \"scenario\", \"transfer\", \"__name__\", \".*\") or label_replace(vector(2) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?b-default-.*\"}[$__range])), \"scenario\", \"purchase\", \"__name__\", \".*\") or label_replace(vector(50) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?c-default-.*\"}[$__range])), \"scenario\", \"profile\", \"__name__\", \".*\") or label_replace(vector(20) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?c-default-.*\"}[$__range])), \"scenario\", \"offers\", \"__name__\", \".*\") or label_replace(vector(15) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?c-default-.*\"}[$__range])), \"scenario\", \"account\", \"__name__\", \".*\") or label_replace(vector(8) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?c-default-.*\"}[$__range])), \"scenario\", \"history\", \"__name__\", \".*\") or label_replace(vector(5) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?c-default-.*\"}[$__range])), \"scenario\", \"extraTransferSlot\", \"__name__\", \".*\") or label_replace(vector(2) and on() sum(last_over_time(k6_http_reqs_total{testid=\"$run\",testid=~\"mixed-(full-)?c-default-.*\"}[$__range])), \"scenario\", \"extraPurchaseSlot\", \"__name__\", \".*\"))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{scenario}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true
+      },
+      "description": "A normalizes 93 reads to 100%. B adds writes. C replaces those slots with profile reads."
+    },
+    {
+      "id": 8,
+      "title": "Actual share · completed requests",
+      "type": "bargauge",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "decimals": 1,
+          "max": 100,
+          "color": {
+            "mode": "continuous-BlPu"
+          },
+          "displayName": "${__field.labels.scenario}"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sort_desc(100 * sum by (scenario) (last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"profile|offers|account|history|extraTransferSlot|extraPurchaseSlot|transfer|purchase\",operation!=\"login\"}[$__range])) / scalar(sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"profile|offers|account|history|extraTransferSlot|extraPurchaseSlot|transfer|purchase\",operation!=\"login\"}[$__range]))))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{scenario}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true
+      },
+      "description": "Excludes setup, login and teardown. Shares fluctuate until all responses arrive."
+    },
+    {
+      "id": 9,
+      "title": "Read RPS · 30 s",
+      "description": "HTTP 200 completions in the trailing 30 seconds divided by 30. Expect ramp-up during the first window.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "showPoints": "always",
+            "pointSize": 4,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"profile|offers|account|history\",status=\"200\",operation!=\"login\"}[10m])) - (sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"profile|offers|account|history\",status=\"200\",operation!=\"login\"}[10m] offset 30s)) or vector(0))) / 30 and on() max(last_over_time(k6_vus{testid=\"$run\"}[6s]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Base reads"
+        },
+        {
+          "refId": "B",
+          "expr": "(sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"extraTransferSlot|extraPurchaseSlot\",status=\"200\",operation!=\"login\"}[10m])) - (sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"extraTransferSlot|extraPurchaseSlot\",status=\"200\",operation!=\"login\"}[10m] offset 30s)) or vector(0))) / 30 and on() max(last_over_time(k6_vus{testid=\"$run\"}[6s]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Extra reads · C"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Write TPS · HTTP 200 · 30 s",
+      "description": "B only. Check final business outcomes in k6.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "custom": {
+            "showPoints": "always",
+            "pointSize": 4,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"transfer|purchase\",status=\"200\",operation!=\"login\"}[10m])) - (sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"transfer|purchase\",status=\"200\",operation!=\"login\"}[10m] offset 30s)) or vector(0))) / 30 and on() max(last_over_time(k6_vus{testid=\"$run\"}[6s]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "All writes"
+        },
+        {
+          "refId": "B",
+          "expr": "(sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=\"transfer\",status=\"200\",operation!=\"login\"}[10m])) - (sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=\"transfer\",status=\"200\",operation!=\"login\"}[10m] offset 30s)) or vector(0))) / 30 and on() max(last_over_time(k6_vus{testid=\"$run\"}[6s]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Transfers"
+        },
+        {
+          "refId": "C",
+          "expr": "(sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=\"purchase\",status=\"200\",operation!=\"login\"}[10m])) - (sum(last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=\"purchase\",status=\"200\",operation!=\"login\"}[10m] offset 30s)) or vector(0))) / 30 and on() max(last_over_time(k6_vus{testid=\"$run\"}[6s]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Purchases"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Base reads · p50",
+      "description": "HTTP 200 only. k6 export windows in milliseconds. Use mix.json for full-run percentiles.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "showPoints": "always",
+            "pointSize": 4,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * max by (scenario) (last_over_time(k6_http_req_duration_p50{testid=\"$run\",scenario=~\"profile|offers|account|history\",operation!=\"login\",status=\"200\"}[6s]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{scenario}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Base reads · p95",
+      "description": "HTTP 200 only. k6 export windows in milliseconds. Use mix.json for full-run percentiles.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "showPoints": "always",
+            "pointSize": 4,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * max by (scenario) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",scenario=~\"profile|offers|account|history\",operation!=\"login\",status=\"200\"}[6s]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{scenario}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Writes · B · p50",
+      "description": "HTTP 200 only. k6 export windows in milliseconds. Use mix.json for full-run percentiles.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "showPoints": "always",
+            "pointSize": 4,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * max by (scenario) (last_over_time(k6_http_req_duration_p50{testid=\"$run\",scenario=~\"transfer|purchase\",operation!=\"login\",status=\"200\"}[6s]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{scenario}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "Writes · B · p95",
+      "description": "HTTP 200 only. k6 export windows in milliseconds. Use mix.json for full-run percentiles.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "showPoints": "always",
+            "pointSize": 4,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * max by (scenario) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",scenario=~\"transfer|purchase\",operation!=\"login\",status=\"200\"}[6s]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{scenario}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Write completions · B",
+      "description": "Cumulative successful HTTP responses. Gaps indicate no recent samples.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "showPoints": "always",
+            "pointSize": 4,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (scenario) (last_over_time(k6_http_reqs_total{testid=\"$run\",scenario=~\"transfer|purchase\",status=\"200\",operation!=\"login\"}[30s]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{scenario}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Active virtual users",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "showPoints": "always",
+            "pointSize": 4,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(last_over_time(k6_vus{testid=\"$run\"}[6s]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "VUs"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "CPU · one core",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "showPoints": "always",
+            "pointSize": 4,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(docker_cpu_percent{testid=\"$run\"}[6s])",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{service}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "Memory",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "local-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "showPoints": "always",
+            "pointSize": 4,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(docker_memory_bytes{testid=\"$run\"}[6s])",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{service}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ],
+  "graphTooltip": 1
+}

@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 10.7 — Mixed monitoring.** Review the [comparison](reports/mixed-workload.md) and add a dashboard separating base reads from support and replacement traffic. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
+\*\*Resume with a [manual Grafana walkthrough](RUNNING.md#watch-mixed-traffic-live) before Stage 11. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
 
 On cf9e168, [CI](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769079024) and [Pages redeployment](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769504458) passed. The public index and report 51767111775-1 returned HTTP 200. This redeployment used archived history. A fresh cloud export still needs verification.
 
@@ -13,6 +13,10 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 3. Use the [case catalog](TEST_CASES.md) for scenario IDs, [test plan](TEST_PLAN.md) for verification, [coding standards](CODING_STANDARDS.md) for structure and [skills catalog](AGENT_SKILLS.md) for task-specific guidance.
 
 ## Current checkpoint
+
+### Stage 10.7 — Mixed monitoring
+
+The [dashboard](../monitoring/dashboards/mixed.json) separates base reads, replacement reads and writes. Verified the three first-round [archived runs](reports/mixed-workload.md) through the Grafana data source. Live observation remains for the manual walkthrough.
 
 ### Stage 10.6 complete — Repeated comparison
 

@@ -171,6 +171,27 @@ reads instead. In the printed directory under `results/monitor/`, open
 and resource samples, and the HTML and JSON reports for k6 checks.
 Keep raw `samples.jsonl` local. See [verification](TEST_PLAN.md#mixed-workload-pilot).
 
+### Watch mixed traffic live
+
+Open the first printed [Mixed workload](http://127.0.0.1:3001/d/rolnopol-mixed/mixed-workload)
+link for a live view with the run ID, start time and five-second refresh.
+The second link freezes the time range after verification. For older runs
+set the time range first, then select Run. Keep the entire run in view.
+
+Allow about 80 seconds for setup and reader authentication. CPU and VUs
+can appear before business traffic. Compare Planned share and Actual share
+by scenario name. Base read RPS should approach 1.86 after the first 30 s.
+In B, look for write completions alongside the read p95 charts. In C,
+extra reads replace writes. Empty write charts are expected in A and C.
+HTTP failures include support calls. A zero fallback for dropped starts
+or failures requires an HTTP sample. Confirm the final counts in k6.
+
+The rate charts use differences between exported HTTP 200 counters over
+30 seconds. A write completion marks an HTTP response, not the full
+in-flight interval. Use the final business checks for settlement.
+Latency shows short k6 export windows. Use mix.json for full-run p95.
+The pilot is too short to show a stable rate for rare purchases.
+
 ### Five-minute comparison
 
 With monitoring running, use `npm run test:mixed -- full-a`, then full-b
