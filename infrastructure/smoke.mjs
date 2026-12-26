@@ -14,9 +14,9 @@ const writes = volume || process.argv[2] === 'writes';
 const mixed = process.argv[2] === 'mixed';
 if (
   mixed &&
-  (process.argv.length !== 4 || !['a', 'b', 'c'].includes(process.argv[3]))
+  (process.argv.length !== 4 || !/^(full-)?[abc]$/.test(process.argv[3]))
 )
-  throw new Error('Choose a, b or c');
+  throw new Error('Choose a, b, c, full-a, full-b or full-c');
 const monitored = mixed || cloud || writes || process.argv[2] === 'monitor';
 const profile = mixed
   ? 'mixed'

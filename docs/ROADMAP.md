@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 10.3 — Mixed workload.** Implement the [pilot](MIXED_WORKLOAD.md) with bounded writer data and separate operation counts. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
+**Resume at Stage 10.7 — Mixed monitoring.** Review the [comparison](reports/mixed-workload.md) and add a dashboard separating base reads from support and replacement traffic. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
 
 On cf9e168, [CI](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769079024) and [Pages redeployment](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769504458) passed. The public index and report 51767111775-1 returned HTTP 200. This redeployment used archived history. A fresh cloud export still needs verification.
 
@@ -13,6 +13,19 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 3. Use the [case catalog](TEST_CASES.md) for scenario IDs, [test plan](TEST_PLAN.md) for verification, [coding standards](CODING_STANDARDS.md) for structure and [skills catalog](AGENT_SKILLS.md) for task-specific guidance.
 
 ## Current checkpoint
+
+### Stage 10.6 complete — Repeated comparison
+
+[Nine runs](reports/mixed-workload.md) passed after one excluded C attempt. No read p95 rose above both controls consistently. Keep the 50 s pilot for calibration.
+
+### Stage 10.3–10.5 complete — Mixed pilot
+
+[PERF-011 pilot results and environment](MIXED_WORKLOAD.md#pilot-results)
+cover three local runs with 439 HTTP requests and 902 passing checks.
+Reader warm-up resolved a dropped profile start. B achieved 93 reads and
+seven writes. All balances and ownership checks passed. Preserve the 50 s
+time unit when extending duration and scale data budgets separately.
+See [run commands](RUNNING.md#mixed-workload-pilot).
 
 ### Stage 10.2 complete — Independent reads
 

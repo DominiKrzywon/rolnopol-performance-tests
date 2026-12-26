@@ -15,7 +15,7 @@ Grafana track the app and load generator separately.
 | [Does transaction history affect transfers?](docs/reports/stateful-workflows.md) | With immediate writes and one user, median transfer time rose from about 4 to 44 ms as initial history grew from 10 to 5,000 entries.                  |
 
 Each report includes the workload, revisions, environment and limitations.
-The [next experiment](docs/MIXED_WORKLOAD.md) asks whether a 7% share of writes slows down reads.
+Across [nine mixed workload runs](docs/reports/mixed-workload.md), a 7% share of writes showed no consistent increase in read p95 at two operations per second.
 
 ## Run a smoke test
 

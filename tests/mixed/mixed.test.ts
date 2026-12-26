@@ -20,6 +20,7 @@ import {
 import { jsonField } from '../support/json.ts';
 import { jsonSummary } from '../support/summary.ts';
 import {
+  profile,
   variant,
   readerCount,
   purchases,
@@ -173,7 +174,7 @@ export function teardown(data: Data) {
 export function handleSummary(data: {
   metrics: Record<string, { values: Record<string, number> }>;
 }) {
-  return jsonSummary('mixed-' + variant, {
+  return jsonSummary('mixed-' + profile, {
     ...data,
     variant,
     seconds,

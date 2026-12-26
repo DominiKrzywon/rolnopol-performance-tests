@@ -171,6 +171,13 @@ reads instead. In the printed directory under `results/monitor/`, open
 and resource samples, and the HTML and JSON reports for k6 checks.
 Keep raw `samples.jsonl` local. See [verification](TEST_PLAN.md#mixed-workload-pilot).
 
+### Five-minute comparison
+
+With monitoring running, use `npm run test:mixed -- full-a`, then full-b
+and full-c. Repeat in B/C/A and C/A/B order. Budget about one hour.
+Keep the machine awake. Record each successful test ID and retain failed
+attempts separately. See the [analysis command](reports/mixed-workload.md#reproduction).
+
 ## Local stress, spike and recovery
 
 Run one command at a time with the same Docker prerequisites as smoke.

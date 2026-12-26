@@ -1,12 +1,15 @@
 import type { Options } from 'k6/options';
 
-export const variant = __ENV.MIXED_PROFILE;
+export const profile = __ENV.MIXED_PROFILE ?? '';
+const cycles = profile.startsWith('full-') ? 6 : 1;
+export const variant = profile.replace(/^full-/, '');
 if (!['a', 'b', 'c'].includes(variant)) throw new Error('Choose a, b or c');
 
-export const seconds = 50;
+const period = 50;
+export const seconds = period * cycles;
 export const profileOffsetMs = 100;
-export const transfers = 5;
-export const purchases = 2;
+export const transfers = 5 * cycles;
+export const purchases = 2 * cycles;
 export const readerCount = 10;
 export const warmupVUs = variant === 'a' ? 8 : readerCount;
 const warmupSeconds = 16;
@@ -22,6 +25,8 @@ const scenarios: NonNullable<Options['scenarios']> = {
 };
 const thresholds: NonNullable<Options['thresholds']> = {
   checks: ['rate==1'],
+  'http_reqs{operation:createField}': [`count==${purchases}`],
+  'http_reqs{operation:createOffer}': [`count==${purchases}`],
   'http_reqs{scenario:warmup,operation:login}': [`count==${warmupVUs}`],
   http_req_failed: ['rate==0'],
   dropped_iterations: ['count==0'],
@@ -48,8 +53,8 @@ function stream(
   planned[name] = count;
   scenarios[name] = {
     executor: 'constant-arrival-rate',
-    rate: count,
-    timeUnit: seconds + 's',
+    rate: count / cycles,
+    timeUnit: period + 's',
     startTime: warmupSeconds * 1000 + offsetMs + 'ms',
     duration: seconds * 1000 - offsetMs + 'ms',
     preAllocatedVUs: vus,
@@ -60,10 +65,10 @@ function stream(
   thresholds[`http_reqs{${filter}}`] = [`count==${count}`];
   thresholds[`http_req_duration{${filter},status:200}`] = [];
 }
-stream('profile', 'profile', 50, profileOffsetMs, 2);
-stream('offers', 'offers', 20, 350, 2);
-stream('account', 'financialAccount', 15, 600, 2);
-stream('history', 'transactionHistory', 8, 850, 2);
+stream('profile', 'profile', 50 * cycles, profileOffsetMs, 2);
+stream('offers', 'offers', 20 * cycles, 350, 2);
+stream('account', 'financialAccount', 15 * cycles, 600, 2);
+stream('history', 'transactionHistory', 8 * cycles, 850, 2);
 if (variant === 'b') {
   stream('transfer', 'transfer', transfers, 1000, 1);
   stream('purchase', 'purchase', purchases, 4000, 1);

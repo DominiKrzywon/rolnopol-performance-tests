@@ -96,3 +96,11 @@ Final sender, recipient, buyer and seller balances must be 0, 5, 0 and
 50 ROL in B, or 5, 0, 50 and 0 ROL in A and C. Both fields must belong
 exclusively to the buyer in B and to the seller in the controls, as verified
 against the two participants' field lists.
+
+### PERF-011 full comparison
+
+Keep the 50 s rates for six cycles. Prepare 12 fields at 25 ROL each,
+300 ROL for the buyer and 30 ROL for the sender. The same final state rules
+apply with scaled balances. A expects 558 business requests, 624 total HTTP,
+566 iterations and 1256 checks. B and C each expect 600 business requests,
+670 total HTTP, 610 iterations and 1348 checks. See the [report](reports/mixed-workload.md).

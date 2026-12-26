@@ -1,6 +1,6 @@
 # Stage 10 — Mixed workload experiment
 
-**Proposed design.** Does adding transfers and purchases at 7% of scheduled
+**Research question.** Does adding transfers and purchases at 7% of scheduled
 operations increase successful read latency for users on separate accounts?
 The shares are a synthetic hypothesis. Production traffic data is unavailable.
 
@@ -108,6 +108,70 @@ The existing `browse` journey still signs in once per VU and calls
 Only [session smoke](../tests/smoke/session.test.ts) adds `readTransactionHistory`
 after a successful sign-in on this journey.
 
-Stage 10.3 will use the individual operations in the mixed pilot. Define the
-scenario options, data setup, local runner and separate reports. Review pilot
-counts, VU use and final state before running the longer comparison.
+## Pilot implementation
+
+The [runner](RUNNING.md#mixed-workload-pilot) accepts only a, b and c.
+The [schedule](../tests/mixed/options.ts) uses one 50 s window with offsets
+of 100, 350, 600 and 850 ms for the base reads. Transfer and purchase slots
+start at 1 and 4 s. Each stream stops at the common deadline. The test
+guards each scenario index before issuing a request.
+
+The [entry point](../tests/mixed/mixed.test.ts) registers ten readers and
+four financial participants. After provisioning, it pauses 15 s and reserves
+16 s for reader login. Auth uses a separate limiter. This leaves 31 s free
+of business API calls. The pinned app gives user tokens a 24-hour lifetime.
+Eight VUs in A and ten in B and C each authenticate one reader in a warm-up
+iteration. The same local k6 process reuses the VUs. A missing session fails
+the run. B and C both sign in the sender and buyer on their first slots.
+C reads those users' profiles in the replacement slots.
+
+The [analysis](../infrastructure/mixed.mjs) measures completions against
+the first profile scenario start minus its offset. It estimates API starts
+from response timestamps minus HTTP duration. The rolling 30 s maximum
+includes support requests outside the auth limiter. Offer body lengths
+use JavaScript string length in UTF-16 code units. The final JSON records
+the response size range because a purchase can shorten the list.
+
+The pilot uses fresh reader accounts. PERF-006 checks that transaction
+history is an array, including an empty one. This measures interference
+between different users. Reads of the writer's own growing history require
+a separate experiment. See [PERF-011](TEST_CASES.md#perf-011--mixed-workload-pilot)
+for the expected HTTP counts, balances and field ownership.
+
+## Pilot results
+
+On 2026-12-26, tests 76f2a51 ran A, B and C sequentially on fresh local
+Rolnopol 1.128.0 (224c68d) instances. Node 26.14.0, k6 2.4.0, Docker Engine
+29.10.2, Compose 5.8.1, Linux containers on Windows, 12 shared CPUs,
+16,700,420,096 bytes shared memory, no service limits, internal network,
+default API limits and persistence, ledger probe, local Prometheus 3.5.1,
+Grafana 12.3.1 and two-second telemetry targets. No cloud export.
+
+| Local run ID                  | Business requests/s | HTTP | Checks | Peak API starts per 30 s |
+| ----------------------------- | ------------------: | ---: | -----: | -----------------------: |
+| mixed-a-default-1798270740567 |                1.86 |  139 |    286 |                       57 |
+| mixed-b-default-1798270884922 |                2.00 |  150 |    308 |                       62 |
+| mixed-c-default-1798271030254 |                2.00 |  150 |    308 |                       62 |
+
+Every stream matched its plan. No HTTP errors, failed checks, dropped
+starts, interrupted iterations or late completions occurred. Prometheus
+counts matched k6 and each run produced eight resource series. Final state
+matched PERF-011. The probe recorded seven business writes in B and none
+in A or C. Excluded an earlier calibration that dropped a profile start
+during login and the incomplete series interrupted by Docker shutdown.
+
+| Original stream | Samples per run | A p95 ms | B p95 ms | C p95 ms |
+| --------------- | --------------: | -------: | -------: | -------: |
+| Profile         |              50 |     6.41 |     6.68 |     7.30 |
+| Offers          |              20 |     6.80 |     7.22 |     7.55 |
+| Account         |              15 |     6.54 |     5.91 |     5.41 |
+| History         |               8 |     8.14 |     3.51 |     7.96 |
+
+In B, median transfer and purchase durations were 4011.47 and 4546.96 ms.
+Using client completion timestamps and HTTP durations from samples.jsonl,
+48 reads fell entirely inside a write request interval. The longest of
+those reads took 7.21 ms. This establishes client overlap only. Offer
+counts fell from 24 to 22 in B and stayed at 24 in both controls.
+No read p95 exceeded both controls in B. One short run per condition
+cannot rule out a slowdown. Repeat with the 300 s schedule before drawing
+conclusions about tail latency.
