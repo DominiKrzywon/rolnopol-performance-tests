@@ -301,6 +301,24 @@ alone includes balance verification. Compare the four original streams
 across runs, excluding replacement reads. The pilot estimates sample counts
 and verifies scheduling. Reserve conclusions about latency for repeated runs.
 
+## Transfer breakpoint
+
+Verify PERF-007 using the [fixed profiles](RUNNING.md#transfer-breakpoint).
+Eight preallocated VUs schedule 30, 40, 50 or 60 transfers over 200 s.
+An optional recovery phase adds 30 transfers. The pilot schedules 12
+then six in two 40 s phases. Stop scheduling 100 ms before the boundary
+to avoid an extra start. Allow 35 s for pending requests and 30 s per POST.
+Each sender starts with 12 ROL. Select pairs round-robin by global start
+index across phases. Check both balances for all eight pairs. Login counts
+depend on VU assignment.
+
+Estimate starts from client completion minus HTTP duration. Match serialized
+ledger events by completion order. In each 40 s window compute outstanding
+requests, successful latency percentiles and median ledger wait. Flag two
+successive increases in outstanding work and median wait with completions
+below demand. Inspect drops and generator limits before assigning cause.
+The single-window pilot only validates the flow. See [Stage 11](STAGE_11.md).
+
 ## Soak calibration
 
 Follow the [Stage 11 plan](STAGE_11.md). Apply the PERF-011 checks and

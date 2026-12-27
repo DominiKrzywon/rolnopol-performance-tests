@@ -1,10 +1,10 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at [Stage 11.2 — Extend PERF-011](STAGE_11.md#112--extend-perf-011-for-a-soak).** Pace inventory setup, check timeouts and verify a 10-minute C/B pair before 30 minutes. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
+**Resume at [Stage 11.4 — Transfer breakpoint](RUNNING.md#transfer-breakpoint).** The reverse soak pair is deferred by request.
 
-On cf9e168, [CI](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769079024) and [Pages redeployment](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769504458) passed. The public index and report 51767111775-1 returned HTTP 200. This redeployment used archived history. A fresh cloud export still needs verification.
+On 2026-12-27 the public Pages index linked [attempt 1](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-1/report.html) and [attempt 3](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-3/report.html). Both returned HTTP 200. Both used browsing on b031ff9 with cloud export enabled. The newer diagnostic code still needs a fresh opted-in export.
 
-The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard follow-up runs recorded below. All 28 Prometheus queries per run executed. Only the arrival-specific panel was empty for closed browsing. Each read series returned 32 p95 points over 95 seconds. Regenerate and import the cloud dashboard to update the hosted copy.
+Regenerated the current cloud dashboards locally (22 load panels and seven pressure panels). Hosted import remains pending.
 
 ## Start a session
 
@@ -14,10 +14,18 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 
 ## Current checkpoint
 
-### Stage 11.2 — Profiles ready for local execution
+### Stage 11.4 — Recovery verified
 
-Run the [10-minute pair](RUNNING.md#soak-calibration) and review both
-results before the 30-minute series. Runtime verification is pending.
+The [first sweep](reports/breakpoint.md) completed levels 3–5. Level 6
+hit the VU cap and a transfer timeout. Settlement is unknown. The fresh
+5-recovery run confirmed all 80 transfers and returned to level 3 latency.
+The exact sustained limit remains open.
+The reverse soak pair remains deferred.
+
+### Stage 11.2 complete and 11.3 in progress
+
+Both C/B pairs passed. The [soak report](reports/soak.md) records the first
+30-minute comparison and the 10-minute pilot. The order effect remains open.
 
 ### Stage 11.1 complete — Soak calibration
 

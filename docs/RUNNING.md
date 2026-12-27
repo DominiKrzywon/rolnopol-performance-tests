@@ -152,6 +152,27 @@ seconds for one minute. Compare `results/load/arrival.json` and
 `results/load/arrival.html` with the browsing reports. Both runs use the
 same three reads. The arrival executor controls pacing without a final sleep.
 
+## Transfer breakpoint
+
+Start Docker and local monitoring. Run one level at a time on a dedicated
+local instance. The pilot takes about four minutes including data setup.
+
+```sh
+npm run monitoring:up
+npm run test:breakpoint -- pilot
+npm run test:breakpoint -- 3
+```
+
+Inspect the printed directory under `results/monitor`. Read
+`breakpoint-analysis.json`, `writes.json` and the k6 summary. Check the
+Writes dashboard. Review each run before escalating from 3 to 4, 5 and 6
+starts per 20 seconds. Stop at a candidate, a failed check or dropped work.
+Repeat the preceding and candidate levels on fresh instances. Append
+`-recovery` to a level (for example `5-recovery`) to observe 0.15/s on
+the same instance after a 35 s drain. Compare with level 3.
+After a stop, inspect stop.json and partial samples. Treat settlement as
+unknown and investigate before starting another run.
+
 ## Soak calibration
 
 For Stage 11.2 start local monitoring and run the ten-minute pair.

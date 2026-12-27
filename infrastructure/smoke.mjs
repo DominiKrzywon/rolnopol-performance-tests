@@ -11,9 +11,16 @@ import { validateCloud } from './cloud.mjs';
 const cloud = process.argv[2] === 'cloud';
 const volume = process.argv[2] === 'volume';
 const writes = volume || process.argv[2] === 'writes';
-const soak = process.argv[2] === 'soak';
-const mixed = soak || process.argv[2] === 'mixed';
-if (soak && !/^(full-|10m-|30m-)?[bc]$/.test(process.argv[3]))
+const breakpoint = process.argv[2] === 'breakpoint';
+if (
+  breakpoint &&
+  (process.argv.length !== 4 ||
+    !/^(pilot|[3456](-recovery)?)$/.test(process.argv[3]))
+)
+  throw new Error('Choose pilot or 3 through 6 with optional -recovery');
+const soak = breakpoint || process.argv[2] === 'soak';
+const mixed = process.argv[2] === 'soak' || process.argv[2] === 'mixed';
+if (mixed && soak && !/^(full-|10m-|30m-)?[bc]$/.test(process.argv[3]))
   throw new Error('Choose b or c with optional full-, 10m- or 30m- prefix');
 if (
   mixed &&
@@ -21,24 +28,28 @@ if (
     (!soak && !/^(full-)?[abc]$/.test(process.argv[3])))
 )
   throw new Error('Choose a, b, c, full-a, full-b or full-c');
-const monitored = mixed || cloud || writes || process.argv[2] === 'monitor';
-const profile = mixed
-  ? 'mixed'
-  : volume
-    ? 'volume'
-    : (process.argv[3] ?? 'browsing');
+const monitored =
+  breakpoint || mixed || cloud || writes || process.argv[2] === 'monitor';
+const profile = breakpoint
+  ? 'breakpoint'
+  : mixed
+    ? 'mixed'
+    : volume
+      ? 'volume'
+      : (process.argv[3] ?? 'browsing');
 const allowed = ['browsing', 'arrival', 'stress', 'spike', 'capacity'];
 if (writes && !volume && !['transfer', 'purchase'].includes(profile))
   throw new Error('Choose transfer or purchase');
 if (writes && !['default', 'immediate'].includes(process.argv[5] ?? 'default'))
   throw new Error('Choose default or immediate');
-if (monitored && !mixed && !writes && !allowed.includes(profile))
+if (monitored && !breakpoint && !mixed && !writes && !allowed.includes(profile))
   throw new Error('Unsupported profile: ' + profile);
 const project = 'rolnopol-smoke-' + process.pid;
 const composeArgs = ['compose', '-p', project];
 if (monitored)
   composeArgs.push('-f', 'compose.yaml', '-f', 'compose.export.yaml');
-if (writes || mixed) composeArgs.push('-f', 'compose.writes.yaml');
+if (writes || mixed || breakpoint)
+  composeArgs.push('-f', 'compose.writes.yaml');
 if (soak) composeArgs.push('-f', 'compose.soak.yaml');
 if (volume) {
   if (
@@ -157,7 +168,7 @@ try {
       project,
       profile,
       cloud,
-      writes || mixed
+      writes || mixed || breakpoint
         ? {
             profile: statefulProfile,
             immediate,

@@ -2,6 +2,24 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { latency, latencyWindows } from './mixed.mjs';
 import { soakStop } from './soak.mjs';
+import { bytes } from './monitor.mjs';
+
+test('a transfer timeout explains the failed checks without assuming settlement', () => {
+  const rows = [
+    { metric: 'checks', check: 'transfer: amount confirmed', value: 1 },
+    { ...request('0'), operation: 'transfer', error_code: '1050' },
+    { metric: 'checks', check: 'transfer: amount confirmed', value: 0 },
+  ];
+  assert.match(
+    soakStop(rows, 1000, 60000, 900),
+    /Transfer timeout.*Confirmed transfers: 1\. Settlement unknown/,
+  );
+});
+
+test('Docker byte readings reject unavailable values explicitly', () => {
+  assert.equal(bytes(' 512MiB'), 512 * 1024 ** 2);
+  assert.throws(() => bytes('--'), /Incomplete Docker stats/);
+});
 
 const request = (status = '200', value = 1, time = 1) => ({
   metric: 'http_req_duration',

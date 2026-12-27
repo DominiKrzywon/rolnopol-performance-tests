@@ -9,16 +9,17 @@ import { checkSpace, soakStop } from './soak.mjs';
 import { mixedSchedule } from '../tests/mixed/profiles.ts';
 import { deliveryReason, verifyDelivery } from './cloud.mjs';
 import { saveMix } from './mixed.mjs';
+import { saveBreakpoint } from './breakpoint.mjs';
 import { schedules } from '../tests/stress/schedule.ts';
 import { points, saveAnalysis, stopReason } from './pressure.mjs';
 /* global fetch, AbortSignal */
 
 const docker = promisify(execFile);
 
-function bytes(value) {
-  const [, amount, prefix, binary] = value
-    .trim()
-    .match(/^([\d.]+)([kKMGT]?)(i?)B$/);
+export function bytes(value) {
+  const match = value.trim().match(/^([\d.]+)([kKMGT]?)(i?)B$/);
+  if (!match) throw new Error('Incomplete Docker stats byte reading');
+  const [, amount, prefix, binary] = match;
   return (
     Number(amount) *
     (binary ? 1024 : 1000) ** ' KMGT'.indexOf(prefix.toUpperCase())
@@ -150,11 +151,16 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
   await query(port, 'vector(1)');
   const stages = schedules[report];
   const duration = stages?.reduce((sum, stage) => sum + stage.seconds, 0) ?? 60;
-  const seconds = soak ? mixedSchedule(writes.profile).seconds : 50;
+  const breakpoint = profile === 'breakpoint';
+  const seconds = breakpoint
+    ? 435
+    : soak
+      ? mixedSchedule(writes.profile).seconds
+      : 50;
   const range = soak ? seconds + 600 + 's' : stages || writes ? '15m' : '5m';
   const start = Date.now();
   const run =
-    (soak ? 'soak-' : '') +
+    (soak && !breakpoint ? 'soak-' : '') +
     (writes
       ? report + (writes.immediate ? '-immediate' : '-default')
       : profile) +
@@ -209,7 +215,7 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
       '--tag',
       'testid=' + run,
       // CLI outputs replace K6_OUT, so name both destinations together.
-      ...(stages || mixed
+      ...(stages || mixed || breakpoint
         ? [
             '--out',
             'experimental-prometheus-rw',
@@ -284,6 +290,9 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
             );
         }
       } catch (error) {
+        // The generator can disappear while Docker is collecting stats.
+        if (running && error.stderr?.trim() === 'EOF')
+          await Promise.race([finished, delay(1000)]);
         if (running) console.warn(error.message);
       }
       if (running && soak) {
@@ -408,6 +417,12 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
       selector,
       port,
     );
+    if (breakpoint) {
+      const { demand, recovery } = saveBreakpoint(directory, summary);
+      console.table(demand.windows);
+      console.log('Candidate', demand.candidate, 'Drain ms', demand.drainMs);
+      if (recovery) console.table(recovery.windows);
+    }
     console.log(writeDashboard + '&to=' + Date.now());
   }
   if (cloud) {

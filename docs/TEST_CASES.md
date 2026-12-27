@@ -44,6 +44,13 @@ business outcome on each request, plus user ID validity on account reads.
 | small      |   2 |               10 |        20 |         40 |     88 |
 | concurrent |   4 |               10 |        40 |         80 |    176 |
 
+### PERF-007 breakpoint
+
+The [arrival-rate profiles](TEST_PLAN.md#transfer-breakpoint) reuse the
+one-ROL transfer with eight independent sender and recipient pairs.
+Require one confirmed transfer per scheduled start, zero drops and
+matching balances for all 16 accounts after drain.
+
 ## PERF-008 and PERF-009 — Buy a field
 
 PERF-008 requires a completed HTTP 200 transaction for each unique offer.
