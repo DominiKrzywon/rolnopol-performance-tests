@@ -15,6 +15,7 @@
     "test:soak": "node infrastructure/smoke.mjs soak",
     "baseline:verify": "node infrastructure/verify-baseline.mjs",
     "baseline:stats": "node infrastructure/repeatability.mjs",
+    "baseline:compare": "node infrastructure/compare-baseline.mjs",
     "test:breakpoint": "node infrastructure/smoke.mjs breakpoint",
     "test:soak:pair": "node infrastructure/soak-pair.mjs",
     "test:volume": "node infrastructure/smoke.mjs volume",

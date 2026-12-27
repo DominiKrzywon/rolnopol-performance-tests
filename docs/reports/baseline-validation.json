@@ -1,0 +1,83 @@
+{
+  "policy": {
+    "method": "full-c-3mad-v1",
+    "referenceSha256": "80114c759a66704e7068d8efe0f1fb2f78618b28720132c51b867e407afa902a",
+    "minimumMs": {
+      "profile": 1,
+      "offers": 1
+    }
+  },
+  "summary": {
+    "evaluated": 3,
+    "warnedRuns": 0,
+    "warningsByStream": {
+      "profile": 0,
+      "offers": 0
+    }
+  },
+  "runs": [
+    {
+      "run": "soak-mixed-full-c-default-1798395050233",
+      "session": "validation-01",
+      "order": 1,
+      "artifacts": "49ddddd089959bdaad5f16df51899f6c7e256d844c0be26f224638a81293ba8d",
+      "status": "pass",
+      "profile": {
+        "p95Ms": 5.260605,
+        "deltaMs": -0.9722100000000005,
+        "deltaPercent": -15.598248945300003,
+        "limitMs": 7.232815,
+        "warning": false
+      },
+      "offers": {
+        "p95Ms": 2.6620699999999995,
+        "deltaMs": -4.360521,
+        "deltaPercent": -62.092766046036296,
+        "limitMs": 8.181389,
+        "warning": false
+      }
+    },
+    {
+      "run": "soak-mixed-full-c-default-1798395447739",
+      "session": "validation-01",
+      "order": 2,
+      "artifacts": "7fea41b8091b7f95551c89c828a165a0e266b9e79953d66b1569b64105c39e7a",
+      "status": "pass",
+      "profile": {
+        "p95Ms": 5.345985000000001,
+        "deltaMs": -0.8868299999999998,
+        "deltaPercent": -14.228402415281053,
+        "limitMs": 7.232815,
+        "warning": false
+      },
+      "offers": {
+        "p95Ms": 4.286884999999996,
+        "deltaMs": -2.735706000000003,
+        "deltaPercent": -38.955792812083224,
+        "limitMs": 8.181389,
+        "warning": false
+      }
+    },
+    {
+      "run": "soak-mixed-full-c-default-1798395845313",
+      "session": "validation-01",
+      "order": 3,
+      "artifacts": "929a57ae6a0f43016c03bab86165e48ded04d8985adebdca4b372bd30eab13b5",
+      "status": "pass",
+      "profile": {
+        "p95Ms": 5.403235,
+        "deltaMs": -0.8295800000000009,
+        "deltaPercent": -13.309876837351995,
+        "limitMs": 7.232815,
+        "warning": false
+      },
+      "offers": {
+        "p95Ms": 2.42372,
+        "deltaMs": -4.598870999999999,
+        "deltaPercent": -65.48681248843909,
+        "limitMs": 8.181389,
+        "warning": false
+      }
+    }
+  ]
+}

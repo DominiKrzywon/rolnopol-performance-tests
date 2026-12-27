@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 12.4 — Offline comparison.** Freeze a rule before collecting three new local holdouts from 7efcfc8. The hosted mount fix awaits a manual pilot on the updated revision.
+**Resume at Stage 12.5 — Threshold review.** Review the local advisory rule and remaining hosted evidence before closing Stage 12.
 
 On 2026-12-27 the public Pages index linked [attempt 1](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-1/report.html) and [attempt 3](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-3/report.html). Both returned HTTP 200. Both used browsing on b031ff9 with cloud export enabled. The newer diagnostic code still needs a fresh opted-in export.
 
@@ -14,6 +14,13 @@ Regenerated the current cloud dashboards locally (22 load panels and seven press
 
 ## Current checkpoint
 
+### Stage 12.4 — Local holdouts verified
+
+The [three holdouts](reports/baselines.md#local-validation) on 7efcfc8
+produced zero warnings. The hosted pilot verified offline and was correctly
+classified as incomparable with the local series. Hosted repeatability and
+detection of a real application change remain open.
+
 ### Stage 12.3 — Local repeatability measured
 
 Five sequential full C runs passed across two sessions on 7efcfc8.
@@ -22,8 +29,8 @@ of 2.83% and 5.50%, respectively. Raw sample calculations reproduced
 the reported p95 values. The manual hosted workflow passed local actionlint.
 The [first hosted attempt](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/52146914801/job/161248604054)
 stopped at the write probe before k6 ran. The updated workflow uses group
-inheritance and records diagnostics before the probe. Hosted variability and
-false alarm rates remain unknown.
+inheritance and records diagnostics before the probe. The [hosted pilot](reports/baselines.md#hosted-pilot)
+passed on 756dc78. Hosted variability and false alarm rates remain unknown.
 
 ### Stage 12.1–12.2 — Full C pilot verified
 

@@ -299,6 +299,24 @@ and uses local monitoring without cloud export or Pages. Download the
 archive and verify it offline before collecting more data. Analyze hosted
 workers separately and check hardware and runtime compatibility first.
 
+## Offline latency comparison
+
+Run the comparator from the analysis checkout. Pass one or more fresh
+full C archive directories measured on the pinned test revision 7efcfc8.
+For the original local validation session use PowerShell:
+
+```powershell
+$validation = Get-Content docs/reports/baseline-validation.json -Raw | ConvertFrom-Json
+$dirs = $validation.runs | ForEach-Object { Join-Path results/holdout-12/results/monitor $_.run }
+npm run --silent baseline:compare -- @dirs
+```
+
+The command verifies the reference digest and archive evidence offline.
+Invalid or incompatible inputs produce exit code 1. Warnings are advisory.
+The summary counts only evaluated runs. A null minimum disables warnings
+for that stream. Keep each reviewed rule paired with its reference and
+use new holdouts after any tuning.
+
 ## Mixed workload pilot
 
 Start local monitoring and run one condition at a time. Each command creates

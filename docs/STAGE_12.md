@@ -92,8 +92,8 @@ sample checks but lacks a manifest. Exclude both from reference estimates.
 The [local series](reports/baselines.md) is complete. Use the
 [offline analysis](RUNNING.md#full-c-repeatability) to reproduce it.
 The [manual workflow](../.github/workflows/baseline.yml) passed local
-actionlint only. Hosted execution is on hold at the owner's request.
-The three validation runs are reserved for 12.4.
+actionlint and the [first successful hosted pilot](reports/baselines.md#hosted-pilot).
+The three validation runs are documented in 12.4.
 
 Start with five valid unchanged local runs across two sessions, then reserve
 three fresh unchanged runs for validation. Freeze the proposed rule before
@@ -119,7 +119,10 @@ workers leave the hosted result exploratory.
 
 ## 12.4 — Test the comparison rule
 
-Implement an offline comparator in `infrastructure/compare-baseline.mjs`.
+The [offline comparator](../infrastructure/compare-baseline.mjs) evaluated
+[three independent holdouts](reports/baselines.md#local-validation).
+The approved minimum is 1 ms per stream. Use the
+[comparison command](RUNNING.md#offline-latency-comparison).
 Keep one observation per run and stream. Never average window percentiles.
 Store the frozen reference IDs, per-run values, cohort key, method version
 and reviewed parameters in a small versioned JSON file under `docs/reports/`.

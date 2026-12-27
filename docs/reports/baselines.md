@@ -63,5 +63,51 @@ Image config digests differed and full runtime configuration equivalence
 was not independently established. The two sessions share one machine and
 day. Development work on that host may have affected timings.
 
-No hosted run or held-out validation was performed. No thresholds were set.
-Freeze the comparison rule before collecting three fresh holdouts.
+## Local validation
+
+On 2026-12-27 three sequential runs in a fresh checkout of 7efcfc8 used
+the application, schedule and local environment above. The Dockerfile
+line endings were matched to the original working copy before collection.
+All workload and analysis fingerprints and ordered layers matched. The
+[rule](baseline-rule.json) was frozen during warm-up before the first
+business sample. The reviewed 1 ms minimum screens out sub-millisecond
+changes. Warn only above the median plus the larger of 1 ms and three
+unscaled MADs. The exact limits are 7.232815 ms and 8.181389 ms.
+
+| Run suffix    | Profile p95 ms | Offers p95 ms | Warnings |
+| ------------- | -------------: | ------------: | -------: |
+| 1798395050233 |          5.261 |         2.662 |        0 |
+| 1798395447739 |          5.346 |         4.287 |        0 |
+| 1798395845313 |          5.403 |         2.424 |        0 |
+
+The [comparison output](baseline-validation.json) records zero warnings
+in three runs for each stream. All 2,010 requests and 4,044 checks passed.
+Seven polls failed, including four incomplete byte readings. Maximum
+observed telemetry age was 4.762 s. All runs retained eight series.
+Offers p95 fell 39–65% below the reference median on unchanged code.
+The cause of this session difference remains open. All six observations
+were below their reference medians. Keep the rule advisory given the
+small sample and limited coverage near the upper limits. Only synthetic
+shifts tested detection of a slowdown.
+
+## Hosted pilot
+
+On 2026-12-27 [attempt 1](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/52147529476/job/161250577104)
+passed the write probe and archive verifier for
+`soak-mixed-full-c-default-1798393736723`. Tests 756dc78 used Rolnopol
+1.128.0 (224c68d), the same full C schedule and service limits as above,
+Ubuntu 24.04, four Docker CPUs, 16,464,277,504 bytes of Docker memory,
+Node 26.13.1, Compose 2.38.2 and k6 2.4.0.
+
+The verifier accepted 670 requests, 610 iterations, 1,348 passing checks
+and eight resource series. Profile p95 was 2.069 ms and offers p95 was
+2.570 ms. One poll failed, with zero incomplete byte readings and a maximum
+telemetry age of 3,119 ms. Sampled CPU peaked at 9.35% for Rolnopol and
+1.64% for k6. Peak memory was 69.71 MB and 32.12 MB respectively.
+Cleanup removed the workload and monitoring resources. GitHub uploaded
+seven files in [the artifact](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/52147529476/artifacts/17991502797).
+The downloaded ZIP matched GitHub's SHA-256 and passed offline archive
+verification. The runner used an Intel Xeon 6975P-C and Docker 28.0.4.
+The test revision and environment differed from the local reference,
+including three application layers. The comparator returned incomparable.
+One observation cannot estimate hosted dispersion.
