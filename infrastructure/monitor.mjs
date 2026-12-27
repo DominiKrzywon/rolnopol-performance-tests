@@ -4,6 +4,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import process from 'node:process';
+import { checkSpace, soakStop } from './soak.mjs';
 import { deliveryReason, verifyDelivery } from './cloud.mjs';
 import { saveMix } from './mixed.mjs';
 import { schedules } from '../tests/stress/schedule.ts';
@@ -22,17 +24,19 @@ function bytes(value) {
   );
 }
 
-async function sample(app, generator, run, snapshot) {
+async function sample(app, generator, run, snapshot, soak) {
   const { stdout } = await docker(
     'docker',
     ['stats', '--no-stream', '--format', '{{json .}}', app, generator],
     { timeout: 8000 },
   );
   const lines = [];
+  const services = new Set();
   let memoryPressure = false;
   for (const row of stdout.trim().split('\n')) {
     const stats = JSON.parse(row);
     const service = stats.Name === generator ? 'k6' : 'rolnopol';
+    services.add(service);
     const labels = '{testid="' + run + '",service="' + service + '"}';
     const [rx, tx] = stats.NetIO.split('/').map(bytes);
     const memory = bytes(stats.MemUsage.split('/')[0]);
@@ -45,6 +49,7 @@ async function sample(app, generator, run, snapshot) {
       'docker_sent_bytes_total' + labels + ' ' + tx,
     );
   }
+  if (soak && services.size !== 2) throw new Error('Missing container stats');
   writeFileSync(snapshot, lines.join('\n') + '\n');
   return memoryPressure;
 }
@@ -134,6 +139,7 @@ async function saveWrites(
 }
 
 export async function monitor(composeArgs, project, profile, cloud, writes) {
+  const soak = writes?.soak;
   const mixed = profile === 'mixed';
   const script = profile === 'capacity' ? 'spike' : profile;
   const report = writes ? profile + '-' + writes.profile : script;
@@ -146,6 +152,7 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
   const range = stages || writes ? '15m' : '5m';
   const start = Date.now();
   const run =
+    (soak ? 'soak-' : '') +
     (writes
       ? report + (writes.immediate ? '-immediate' : '-default')
       : profile) +
@@ -164,6 +171,8 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
     .toString()
     .trim();
   const generator = project + '-generator';
+  const seconds = soak && writes.profile.startsWith('full-') ? 300 : 50;
+  if (soak) checkSpace(directory, seconds);
   console.log('Monitoring testid=' + run);
   if (cloud) writeFileSync('results/cloud-run.txt', run + '\n');
   const dashboardPath = mixed
@@ -216,6 +225,16 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
     { stdio: 'inherit' },
   );
   let running = true;
+  let interrupted = false;
+  const interrupt = () => {
+    interrupted = true;
+  };
+  if (soak) {
+    process.on('SIGINT', interrupt);
+    process.on('SIGTERM', interrupt);
+  }
+  let verified = false;
+  let lastTelemetry = start;
   const finished = new Promise((resolve) => {
     child.once('close', (code) => {
       running = false;
@@ -229,9 +248,58 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
       if (!running) break;
       let memoryPressure;
       try {
-        memoryPressure = await sample(app, generator, run, snapshot);
+        memoryPressure = await sample(app, generator, run, snapshot, soak);
+        if (soak && running) {
+          if (!verified) {
+            const { stdout } = await docker(
+              'docker',
+              [
+                'inspect',
+                '--format',
+                '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}',
+                app,
+                generator,
+              ],
+              { timeout: 5000 },
+            );
+            verified =
+              stdout
+                .trim()
+                .split(/\r?\n/)
+                .filter((line) => line === '2000000000 536870912').length === 2;
+          }
+          const current = await query(
+            port,
+            'timestamp(docker_memory_bytes{testid="' +
+              run +
+              '"} > 0) or timestamp(k6_vus{testid="' +
+              run +
+              '"})',
+          );
+          if (current.length === 3)
+            lastTelemetry = Math.min(
+              Date.now(),
+              ...current.map((s) => Number(s.value[1]) * 1000),
+            );
+        }
       } catch (error) {
         if (running) console.warn(error.message);
+      }
+      if (running && soak) {
+        if (interrupted) throw new Error('Manual interrupt');
+        if (memoryPressure) throw new Error('Container memory above 85%');
+        if (!verified && Date.now() - start > 15000)
+          throw new Error('Unverified container limits');
+        checkSpace(directory);
+        const samples = points(directory);
+        const now = Date.now();
+        const reason = soakStop(
+          samples,
+          now,
+          start + (seconds + 600) * 1000,
+          lastTelemetry,
+        );
+        if (reason) throw new Error(reason);
       }
       if (running && stages) {
         const reason = memoryPressure
@@ -246,8 +314,31 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
       }
     }
     const code = await finished;
+    if (soak && interrupted) throw new Error('Manual interrupt');
+    if (soak && !verified) throw new Error('Unverified container limits');
     if (code !== 0) throw new Error('Monitored k6 exited with ' + code);
+  } catch (error) {
+    if (soak) {
+      if (running || interrupted)
+        await docker('docker', ['stop', '-t', '5', generator], {
+          timeout: 15000,
+        }).catch(() => child.kill());
+      writeFileSync(
+        resolve(directory, 'stop.json'),
+        JSON.stringify({
+          run,
+          reason: error.message,
+          time: Date.now(),
+          settlement: 'unverified',
+        }),
+      );
+    }
+    throw error;
   } finally {
+    if (soak) {
+      process.off('SIGINT', interrupt);
+      process.off('SIGTERM', interrupt);
+    }
     writeFileSync(snapshot, '\n');
   }
 
@@ -255,7 +346,11 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
     readFileSync(resolve(directory, report + '.json'), 'utf8'),
   );
   const { metrics } = summary;
-  if (mixed) saveMix(directory, summary);
+  if (mixed) {
+    const mix = saveMix(directory, summary);
+    if (soak && Object.values(mix.streams).some((stream) => stream.late))
+      throw new Error('Late soak completion. Inspect mix.json');
+  }
   if (stages) saveAnalysis(directory, stages, metrics, profile);
   const selector = '{testid="' + run + '"}';
   const counters = ['http_reqs', 'iterations'];

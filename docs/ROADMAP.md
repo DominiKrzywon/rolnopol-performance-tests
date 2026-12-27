@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 11 — Soak and breakpoint.** Define resource budgets, stop conditions and longer observations. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
+**Resume at [Stage 11.2 — Extend PERF-011](STAGE_11.md#112--extend-perf-011-for-a-soak).** Pace inventory setup, check timeouts and verify a 10-minute C/B pair before 30 minutes. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
 
 On cf9e168, [CI](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769079024) and [Pages redeployment](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769504458) passed. The public index and report 51767111775-1 returned HTTP 200. This redeployment used archived history. A fresh cloud export still needs verification.
 
@@ -13,6 +13,15 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 3. Use the [case catalog](TEST_CASES.md) for scenario IDs, [test plan](TEST_PLAN.md) for verification, [coding standards](CODING_STANDARDS.md) for structure and [skills catalog](AGENT_SKILLS.md) for task-specific guidance.
 
 ## Current checkpoint
+
+### Stage 11.1 complete — Soak calibration
+
+The [calibration report](reports/soak-calibration.md) records two successful
+300 s references and three simulated stops with verified cleanup. Use
+[test:soak](RUNNING.md#soak-calibration) with local monitoring. Mixed results
+include p99 and sample counts. The dashboard switches between p95 and p99.
+Only the 50 s and 300 s profiles are implemented. Keep the 2 CPU and
+512 MiB limits per service for the next pilot.
 
 ### Stage 10.7 complete — Mixed monitoring
 

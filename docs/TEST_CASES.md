@@ -104,3 +104,10 @@ Keep the 50 s rates for six cycles. Prepare 12 fields at 25 ROL each,
 apply with scaled balances. A expects 558 business requests, 624 total HTTP,
 566 iterations and 1256 checks. B and C each expect 600 business requests,
 670 total HTTP, 610 iterations and 1348 checks. See the [report](reports/mixed-workload.md).
+
+### PERF-011 soak calibration
+
+Use the same B and C counts and settlement checks for the corresponding
+pilot or full duration. Use [bounded local services](RUNNING.md#soak-calibration)
+and keep these run IDs separate from the uncapped Stage 10 comparison.
+Require all scheduled business completions within the measurement window.

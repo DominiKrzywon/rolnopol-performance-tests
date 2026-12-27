@@ -152,6 +152,31 @@ seconds for one minute. Compare `results/load/arrival.json` and
 `results/load/arrival.html` with the browsing reports. Both runs use the
 same three reads. The arrival executor controls pacing without a final sleep.
 
+## Soak calibration
+
+Start local monitoring. Run these commands individually and inspect the
+first result before continuing. Use only a dedicated local instance.
+
+```sh
+npm run monitoring:up
+npm run test:soak -- full-c
+npm run test:soak -- full-b
+```
+
+For a 50 s rehearsal use `c` or `b`. The two `full-` profiles schedule
+300 s each plus setup, warm-up and verification. Each service under test
+(app and generator) gets 2 CPUs and 512 MiB. Keep monitoring running.
+Check the printed run directory under `results/monitor/soak-mixed-*`.
+On a guard stop inspect `stop.json` and partial samples. Treat settlement
+as unknown. Do not retry individual payments. Investigate before rerunning
+on a fresh instance. Check for leftover project containers and networks
+after a forced termination.
+
+On the Mixed workload dashboard select **Latency** to switch between p95
+and p99. The panels display k6 export windows. Use `mix.json` for raw-sample
+percentiles per stream across the entire run and in five-minute windows.
+See the [calibration criteria](TEST_PLAN.md#soak-calibration).
+
 ## Mixed workload pilot
 
 Start local monitoring and run one condition at a time. Each command creates

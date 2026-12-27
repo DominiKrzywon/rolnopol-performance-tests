@@ -1,6 +1,37 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { points } from './pressure.mjs';
+import { percentile, points } from './pressure.mjs';
+
+export function latency(samples) {
+  const ok = samples.filter((p) => p.status === '200');
+  return {
+    samples: ok.length,
+    errors: samples.length - ok.length,
+    p50Ms: percentile(ok, 0.5),
+    p95Ms: percentile(ok, 0.95),
+    p99Ms: percentile(ok, 0.99),
+    sparseTail: ok.length < 100,
+  };
+}
+
+export function latencyWindows(requests, names, start, seconds) {
+  const windows = [];
+  for (let offset = 0; offset < seconds; offset += 300) {
+    const duration = Math.min(300, seconds - offset);
+    const from = start + offset * 1000;
+    const rows = requests.filter(
+      (p) => p.time >= from && p.time < from + duration * 1000,
+    );
+    const streams = Object.fromEntries(
+      names.map((name) => [
+        name,
+        latency(rows.filter((p) => p.scenario === name)),
+      ]),
+    );
+    windows.push({ offset, seconds: duration, streams });
+  }
+  return windows;
+}
 
 // Only compare business requests. Setup and teardown also read balances.
 export function saveMix(directory, { metrics, planned, seconds, variant }) {
@@ -47,8 +78,7 @@ export function saveMix(directory, { metrics, planned, seconds, variant }) {
       attemptsPerSecond: requests.length / seconds,
       successesPerSecond: (requests.length - late) / seconds,
       late,
-      p50Ms: timings.med,
-      p95Ms: timings['p(95)'],
+      ...latency(requests),
     };
   }
   const support = {};
@@ -70,6 +100,7 @@ export function saveMix(directory, { metrics, planned, seconds, variant }) {
     variant,
     seconds,
     streams,
+    windows: latencyWindows(business, Object.keys(planned), start, seconds),
     support,
     peakApiStartsPer30s: peak,
     sampledPeakVUs: Math.max(
@@ -82,4 +113,5 @@ export function saveMix(directory, { metrics, planned, seconds, variant }) {
     resolve(directory, 'mix.json'),
     JSON.stringify(result, null, 2) + '\n',
   );
+  return result;
 }

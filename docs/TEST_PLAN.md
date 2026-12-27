@@ -300,3 +300,20 @@ Use the scenario and operation together for latency. The k6 account tag
 alone includes balance verification. Compare the four original streams
 across runs, excluding replacement reads. The pilot estimates sample counts
 and verifies scheduling. Reserve conclusions about latency for repeated runs.
+
+## Soak calibration
+
+Follow the [Stage 11 plan](STAGE_11.md). Apply the PERF-011 checks and
+reject late business completions. Validate normal completion and simulate
+resource loss, timeout and interrupt on separate local instances. Verify
+the stop reason, retained samples and removal of the dedicated project.
+Check the limits on both containers and the freshness of Docker memory
+and k6 VU series. Polling, scrape timing and buffering delay detection.
+A failed business check stops the run even below the 5xx budget.
+
+Compute p50, p95 and p99 by linear interpolation on HTTP 200 durations per
+stream. Use completion timestamps in half-open windows from the scheduled
+start. Report late requests separately. Never average window percentiles.
+Flag fewer than 100 successes with `sparseTail`. This is a sample-size
+warning, not a statistical guarantee above 100. In particular 12 purchases
+give a p99 very close to the slowest sale. Do not gate on p99.

@@ -89,5 +89,5 @@ export const options: Options = {
   maxRedirects: 0,
   setupTimeout: '3m',
   teardownTimeout: '1m',
-  summaryTrendStats: ['min', 'med', 'p(95)', 'max', 'count'],
+  summaryTrendStats: ['min', 'med', 'p(95)', 'p(99)', 'max', 'count'],
 };

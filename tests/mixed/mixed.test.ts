@@ -136,18 +136,20 @@ export default function (data: Data) {
     case 'transfer':
       group('PERF-007 | Transfer funds', () => {
         const response = transferFunds(session, data.recipientId, 1);
-        check(response, {
+        const confirmed = check(response, {
           'transfer: status is 200': (r) => r.status === 200,
           'transfer: amount confirmed': (r) =>
             jsonField(r, 'data.success') === true &&
             jsonField(r, 'data.amount') === 1,
         });
+        if (!confirmed) exec.test.abort('Unconfirmed transfer');
       });
       break;
     case 'purchase':
       group('PERF-008 | Buy field', () => {
         const offer = data.offers[index];
-        confirmSale(buyOffer(session, offer.offerId), offer, data.buyerId);
+        if (!confirmSale(buyOffer(session, offer.offerId), offer, data.buyerId))
+          exec.test.abort('Unconfirmed purchase');
       });
       break;
     default:

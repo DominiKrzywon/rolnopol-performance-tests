@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { peak } from '../tests/stress/schedule.ts';
 import { users } from '../tests/load/options.ts';
 
-function percentile(samples, fraction) {
+export function percentile(samples, fraction) {
   const sorted = samples.map((p) => p.value).sort((a, b) => a - b);
   if (!sorted.length) return null;
   const i = (sorted.length - 1) * fraction;
@@ -165,7 +165,7 @@ export function points(directory) {
     .sort((a, b) => a.time - b.time);
 }
 
-export function stopReason(samples, now) {
+export function stopReason(samples, now, allRequests = false) {
   const requests = samples.filter((p) => p.metric === 'http_req_duration');
   if (
     requests.some(
@@ -176,11 +176,17 @@ export function stopReason(samples, now) {
     return 'Authentication failed';
   if (
     requests.length >= 3 &&
-    requests.slice(-3).every((p) => Number(p.status) === 0)
+    requests.some(
+      (p, i) =>
+        i >= 2 &&
+        Number(p.status) === 0 &&
+        Number(requests[i - 1].status) === 0 &&
+        Number(requests[i - 2].status) === 0,
+    )
   )
     return 'Three consecutive transport failures';
-  const reads = requests.filter((p) => p.phase);
-  if (reads.length && now - reads[0].time >= 30000) {
+  const reads = allRequests ? requests : requests.filter((p) => p.phase);
+  if (reads.length && (allRequests || now - reads[0].time >= 30000)) {
     const recent = reads.filter((p) => p.time > now - 30000);
     if (
       recent.length >= 20 &&

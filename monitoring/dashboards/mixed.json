@@ -17,9 +17,20 @@
           "type": "prometheus",
           "uid": "local-prometheus"
         },
-        "query": "label_values(k6_http_reqs_total{testid=~\"mixed-(full-)?[abc]-default-.*\"}, testid)",
+        "query": "label_values(k6_http_reqs_total{testid=~\"(soak-)?mixed-(full-)?[abc]-default-.*\"}, testid)",
         "refresh": 2,
         "sort": 2
+      },
+      {
+        "name": "percentile",
+        "label": "Latency",
+        "type": "custom",
+        "query": "p95,p99",
+        "current": { "text": "p95", "value": "p95" },
+        "options": [
+          { "text": "p95", "value": "p95", "selected": true },
+          { "text": "p99", "value": "p99", "selected": false }
+        ]
       }
     ]
   },
@@ -588,7 +599,7 @@
     },
     {
       "id": 12,
-      "title": "Base reads · p95",
+      "title": "Base reads · $percentile",
       "description": "HTTP 200 only. k6 export windows in milliseconds. Use mix.json for full-run percentiles.",
       "type": "timeseries",
       "datasource": {
@@ -616,7 +627,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "1000 * max by (scenario) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",scenario=~\"profile|offers|account|history\",operation!=\"login\",status=\"200\"}[6s]))",
+          "expr": "1000 * max by (scenario) (last_over_time(k6_http_req_duration_${percentile}{testid=\"$run\",scenario=~\"profile|offers|account|history\",operation!=\"login\",status=\"200\"}[6s]))",
           "instant": false,
           "range": true,
           "legendFormat": "{{scenario}}"
@@ -682,7 +693,7 @@
     },
     {
       "id": 14,
-      "title": "Writes · B · p95",
+      "title": "Writes · B · $percentile",
       "description": "HTTP 200 only. k6 export windows in milliseconds. Use mix.json for full-run percentiles.",
       "type": "timeseries",
       "datasource": {
@@ -710,7 +721,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "1000 * max by (scenario) (last_over_time(k6_http_req_duration_p95{testid=\"$run\",scenario=~\"transfer|purchase\",operation!=\"login\",status=\"200\"}[6s]))",
+          "expr": "1000 * max by (scenario) (last_over_time(k6_http_req_duration_${percentile}{testid=\"$run\",scenario=~\"transfer|purchase\",operation!=\"login\",status=\"200\"}[6s]))",
           "instant": false,
           "range": true,
           "legendFormat": "{{scenario}}"

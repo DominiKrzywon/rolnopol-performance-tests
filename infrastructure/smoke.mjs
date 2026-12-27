@@ -11,7 +11,10 @@ import { validateCloud } from './cloud.mjs';
 const cloud = process.argv[2] === 'cloud';
 const volume = process.argv[2] === 'volume';
 const writes = volume || process.argv[2] === 'writes';
-const mixed = process.argv[2] === 'mixed';
+const soak = process.argv[2] === 'soak';
+const mixed = soak || process.argv[2] === 'mixed';
+if (soak && !/^(full-)?[bc]$/.test(process.argv[3]))
+  throw new Error('Choose b, c, full-b or full-c for soak calibration');
 if (
   mixed &&
   (process.argv.length !== 4 || !/^(full-)?[abc]$/.test(process.argv[3]))
@@ -35,6 +38,7 @@ const composeArgs = ['compose', '-p', project];
 if (monitored)
   composeArgs.push('-f', 'compose.yaml', '-f', 'compose.export.yaml');
 if (writes || mixed) composeArgs.push('-f', 'compose.writes.yaml');
+if (soak) composeArgs.push('-f', 'compose.soak.yaml');
 if (volume) {
   if (
     !['10', '100', '1000', '5000'].includes(process.argv[3]) ||
@@ -78,7 +82,10 @@ execFileSync(
 );
 
 function compose(...args) {
-  execFileSync('docker', [...composeArgs, ...args], { stdio: 'inherit' });
+  execFileSync('docker', [...composeArgs, ...args], {
+    stdio: 'inherit',
+    timeout: soak ? (args[0] === 'down' ? 60000 : 180000) : undefined,
+  });
 }
 
 function countUsers() {
@@ -149,7 +156,13 @@ try {
       project,
       profile,
       cloud,
-      writes || mixed ? { profile: statefulProfile, immediate } : undefined,
+      writes || mixed
+        ? {
+            profile: statefulProfile,
+            immediate,
+            ...(soak ? { soak: true } : {}),
+          }
+        : undefined,
     );
   } else if (transfer || purchase) {
     const suite = purchase ? 'purchase' : 'transfer';
