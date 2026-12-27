@@ -5,6 +5,7 @@ import process from 'node:process';
 import { users } from '../tests/smoke/options.ts';
 import { checkCounts } from './check-counts.mjs';
 import { monitor } from './monitor.mjs';
+import { startBaseline, finishBaseline } from './baseline.mjs';
 import { revision } from './app.mjs';
 import { validateCloud } from './cloud.mjs';
 
@@ -141,6 +142,11 @@ const load = arrival || process.argv[2] === 'load';
 const report = arrival ? 'arrival' : 'browsing';
 if (load) mkdirSync('results/load', { recursive: true });
 if (reset) mkdirSync('results/smoke/reset', { recursive: true });
+const baseline =
+  mixed && soak && statefulProfile === 'full-c'
+    ? startBaseline(app)
+    : undefined;
+let completed = false;
 
 try {
   compose(
@@ -175,7 +181,9 @@ try {
             ...(soak ? { soak: true } : {}),
           }
         : undefined,
+      baseline,
     );
+    completed = true;
   } else if (transfer || purchase) {
     const suite = purchase ? 'purchase' : 'transfer';
     const name = `${suite}-${statefulProfile}${immediate ? '-immediate' : ''}`;
@@ -223,5 +231,18 @@ try {
     compose('run', '--rm', '--no-deps', 'k6');
   }
 } finally {
-  compose('down', ...(cloud ? ['--volumes'] : []));
+  let down = false;
+  try {
+    compose('down', ...(cloud ? ['--volumes'] : []));
+    down = true;
+  } finally {
+    if (baseline?.run)
+      finishBaseline(
+        resolve('results/monitor', baseline.run),
+        baseline,
+        project,
+        completed,
+        down,
+      );
+  }
 }

@@ -212,6 +212,48 @@ and p99. The panels display k6 export windows. Use `mix.json` for raw-sample
 percentiles per stream across the entire run and in five-minute windows.
 See the [calibration criteria](TEST_PLAN.md#soak-calibration).
 
+## Full C reference evidence
+
+Only `npm run test:soak -- full-c` captures the Stage 12 manifest.
+Use the [soak calibration setup](#soak-calibration) and a fresh dedicated
+app. Keep one monitoring stack running and execute one workload at a time.
+Do not edit the checkout during a reference run.
+
+For a reference series, set a session label and increment the order for
+each attempt. Use a new label after restarting a session. In PowerShell:
+
+```powershell
+$env:BASELINE_SESSION = 'local-01'
+$env:BASELINE_ORDER = '1'
+npm run test:soak -- full-c
+```
+
+Defaults are `pilot` and `1`. The session label is descriptive. A dirty
+checkout produces a pilot even when all checks pass. Only a clean checkout
+can produce a valid reference. An interrupted or failed run may leave an
+incomplete or invalid manifest. Inspect logs and any `stop.json` before
+starting another run. Keep the entire printed run directory.
+
+Verify one archive offline by passing its printed directory. For example,
+to check the latest full C run in PowerShell:
+
+```powershell
+$run = Get-ChildItem results/monitor -Directory -Filter 'soak-mixed-full-c-default-*' |
+  Sort-Object Name -Descending | Select-Object -First 1
+npm run baseline:verify -- $run.FullName
+```
+
+Pass multiple directories separated by spaces to check compatibility.
+The verifier rejects pilots, duplicate IDs or session positions and changes
+in controlled inputs across a series. A single pilot can be verified on
+its own. This command makes no latency decision.
+
+An incomplete Docker byte reading identifies the service and field. A
+failed poll skips the snapshot. Inspect `telemetry.missedPolls`,
+`incompleteBytes`, `lastIncomplete` and `maxGapMs` in `manifest.json`.
+The gap measures observed telemetry age during guard checks. It is not a
+count of lost Prometheus samples. The 30-second freshness guard still applies.
+
 ## Mixed workload pilot
 
 Start local monitoring and run one condition at a time. Each command creates

@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at [Stage 11.4 — Transfer breakpoint](RUNNING.md#transfer-breakpoint).** The reverse soak pair is deferred by request.
+**Resume at Stage 12.3 — Repeatability.** Review and pin a clean test revision before collecting the first five full C references across two sessions. Reserve three fresh runs for validation.
 
 On 2026-12-27 the public Pages index linked [attempt 1](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-1/report.html) and [attempt 3](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-3/report.html). Both returned HTTP 200. Both used browsing on b031ff9 with cloud export enabled. The newer diagnostic code still needs a fresh opted-in export.
 
@@ -14,18 +14,27 @@ Regenerated the current cloud dashboards locally (22 load panels and seven press
 
 ## Current checkpoint
 
-### Stage 11.4 — Recovery verified
+### Stage 12.1–12.2 — Full C pilot verified
 
-The [first sweep](reports/breakpoint.md) completed levels 3–5. Level 6
-hit the VU cap and a transfer timeout. Settlement is unknown. The fresh
-5-recovery run confirmed all 80 transfers and returned to level 3 latency.
-The exact sustained limit remains open.
-The reverse soak pair remains deferred.
+The [Stage 12 pilot](STAGE_12.md#local-pilot) reconciled all 670 requests,
+610 iterations and 1,348 checks with verified cleanup. The new
+[offline verifier](RUNNING.md#full-c-reference-evidence) checks archives
+and reference compatibility. All 20 infrastructure tests passed. Neither
+the pre-manifest run nor the dirty pilot qualifies for the reference series.
+Hosted repeatability and latency budgets remain open.
 
-### Stage 11.2 complete and 11.3 in progress
+### Stage 11 complete — Soak, breakpoint and recovery
+
+The [Stage 11 review](STAGE_11.md#115--close-the-stage) records the
+observed operating range and remaining uncertainty. At 0.25 transfers/s
+both runs completed all scheduled transfers with rising ledger wait.
+At 0.30/s the queue grew before the VU cap and timeout. Recovery at
+0.15/s returned to reference latency after drain.
+
+### Stage 11.2–11.3 — Soak observations
 
 Both C/B pairs passed. The [soak report](reports/soak.md) records the first
-30-minute comparison and the 10-minute pilot. The order effect remains open.
+30-minute comparison and the 10-minute pilot. The reverse pair was deferred.
 
 ### Stage 11.1 complete — Soak calibration
 
@@ -33,8 +42,8 @@ The [calibration report](reports/soak-calibration.md) records two successful
 300 s references and three simulated stops with verified cleanup. Use
 [test:soak](RUNNING.md#soak-calibration) with local monitoring. Mixed results
 include p99 and sample counts. The dashboard switches between p95 and p99.
-Only the 50 s and 300 s profiles are implemented. Keep the 2 CPU and
-512 MiB limits per service for the next pilot.
+Calibration used the 50 s and 300 s profiles with 2 CPUs and 512 MiB
+per service. The longer profiles used the same limits.
 
 ### Stage 10.7 complete — Mixed monitoring
 

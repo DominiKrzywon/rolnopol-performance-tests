@@ -9,6 +9,7 @@ import { checkSpace, soakStop } from './soak.mjs';
 import { mixedSchedule } from '../tests/mixed/profiles.ts';
 import { deliveryReason, verifyDelivery } from './cloud.mjs';
 import { saveMix } from './mixed.mjs';
+import { saveManifest } from './baseline.mjs';
 import { saveBreakpoint } from './breakpoint.mjs';
 import { schedules } from '../tests/stress/schedule.ts';
 import { points, saveAnalysis, stopReason } from './pressure.mjs';
@@ -16,9 +17,10 @@ import { points, saveAnalysis, stopReason } from './pressure.mjs';
 
 const docker = promisify(execFile);
 
-export function bytes(value) {
-  const match = value.trim().match(/^([\d.]+)([kKMGT]?)(i?)B$/);
-  if (!match) throw new Error('Incomplete Docker stats byte reading');
+export function bytes(value, field = '') {
+  const match = value?.trim().match(/^(\d+(?:\.\d+)?)([kKMGT]?)(i?)B$/);
+  if (!match)
+    throw new Error(('Incomplete Docker stats byte reading ' + field).trim());
   const [, amount, prefix, binary] = match;
   return (
     Number(amount) *
@@ -40,9 +42,12 @@ async function sample(app, generator, run, snapshot, soak) {
     const service = stats.Name === generator ? 'k6' : 'rolnopol';
     services.add(service);
     const labels = '{testid="' + run + '",service="' + service + '"}';
-    const [rx, tx] = stats.NetIO.split('/').map(bytes);
-    const memory = bytes(stats.MemUsage.split('/')[0]);
-    if (memory > 0.85 * bytes(stats.MemUsage.split('/')[1]))
+    const [received, sent] = stats.NetIO?.split('/') ?? [];
+    const rx = bytes(received, service + '.NetIO.rx');
+    const tx = bytes(sent, service + '.NetIO.tx');
+    const [used, limit] = stats.MemUsage?.split('/') ?? [];
+    const memory = bytes(used, service + '.MemUsage.used');
+    if (memory > 0.85 * bytes(limit, service + '.MemUsage.limit'))
       memoryPressure = true;
     lines.push(
       'docker_cpu_percent' + labels + ' ' + parseFloat(stats.CPUPerc),
@@ -140,7 +145,14 @@ async function saveWrites(
   );
 }
 
-export async function monitor(composeArgs, project, profile, cloud, writes) {
+export async function monitor(
+  composeArgs,
+  project,
+  profile,
+  cloud,
+  writes,
+  baseline,
+) {
   const soak = writes?.soak;
   const mixed = profile === 'mixed';
   const script = profile === 'capacity' ? 'spike' : profile;
@@ -172,7 +184,12 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
       : cloud
         ? resolve('results/load')
         : resolve('results/monitor', run);
-  mkdirSync(directory, { recursive: true });
+  if (baseline) {
+    mkdirSync(resolve('results/monitor'), { recursive: true });
+    mkdirSync(directory);
+    Object.assign(baseline, { run, startedAt: start });
+    saveManifest(directory, baseline);
+  } else mkdirSync(directory, { recursive: true });
   mkdirSync(stats, { recursive: true });
   writeFileSync(snapshot, '\n');
   const app = execFileSync('docker', [...composeArgs, 'ps', '-q', 'rolnopol'])
@@ -263,17 +280,35 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
               [
                 'inspect',
                 '--format',
-                '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}',
+                '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} {{.Config.Image}} {{.Image}}',
                 app,
                 generator,
               ],
               { timeout: 5000 },
             );
+            const containers = stdout
+              .trim()
+              .split(/\r?\n/)
+              .map((line) => {
+                const [nano, memory, image, id] = line.split(' ');
+                return {
+                  cpus: Number(nano) / 1e9,
+                  memory: Number(memory),
+                  image,
+                  id,
+                };
+              });
             verified =
-              stdout
-                .trim()
-                .split(/\r?\n/)
-                .filter((line) => line === '2000000000 536870912').length === 2;
+              containers.length === 2 &&
+              containers.every((c) => c.cpus === 2 && c.memory === 536870912);
+            if (baseline && verified) {
+              baseline.environment.containers = {
+                rolnopol: containers[0],
+                k6: containers[1],
+              };
+              baseline.environment.k6 = containers[1].image.split(':').at(-1);
+              saveManifest(directory, baseline);
+            }
           }
           const current = await query(
             port,
@@ -291,6 +326,13 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
         }
       } catch (error) {
         // The generator can disappear while Docker is collecting stats.
+        if (baseline) {
+          baseline.telemetry.missedPolls++;
+          if (error.message.startsWith('Incomplete Docker stats')) {
+            baseline.telemetry.incompleteBytes++;
+            baseline.telemetry.lastIncomplete = error.message;
+          }
+        }
         if (running && error.stderr?.trim() === 'EOF')
           await Promise.race([finished, delay(1000)]);
         if (running) console.warn(error.message);
@@ -303,6 +345,11 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
         checkSpace(directory);
         const samples = points(directory);
         const now = Date.now();
+        if (baseline)
+          baseline.telemetry.maxGapMs = Math.max(
+            baseline.telemetry.maxGapMs,
+            now - lastTelemetry,
+          );
         const reason = soakStop(
           samples,
           now,
@@ -401,6 +448,7 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
     )
   ).flat();
   console.log('Resource series:', resources.length);
+  if (baseline) baseline.telemetry.series = resources.length;
   if (
     resources.length !== 8 ||
     resources.some((item) => Number(item.value[1]) < 2)

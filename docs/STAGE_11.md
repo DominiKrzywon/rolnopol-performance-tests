@@ -1,4 +1,4 @@
-# Stage 11 — Soak and breakpoint plan
+# Stage 11 — Soak and breakpoint
 
 See [calibration evidence](reports/soak-calibration.md). Run manually, sequentially
 on fresh dedicated local instances with default persistence and API limits.
@@ -57,7 +57,8 @@ Keep setup, login and reconciliation outside business counts.
 Advance from 5 to 10 to 30 minutes only after clean checks, matching
 counts, complete telemetry, zero drops, interruptions or late completions
 and verified balances and ownership. Investigate failures before repeating.
-Run the 30-minute pair in both orders, C/B then B/C on fresh instances.
+The original design called for both orders. The C/B pair ran on fresh
+instances. The reverse pair was deferred at the learner's request.
 
 Extend [sample analysis](../infrastructure/mixed.mjs) separately from the
 [300 s comparator](../infrastructure/compare-mixed.mjs). For each aligned
@@ -96,9 +97,25 @@ inconclusive. Do not extrapolate to whole-application capacity.
 
 ## 11.5 — Close the stage
 
-Update the case catalog, test plan and run guide with implemented profiles.
-Run typecheck, lint, formatting, analyzer and watchdog tests and verify
-existing mixed profiles. Archive raw evidence locally and publish an English
-project report with versions, exclusions, window comparisons, stop and
-cleanup evidence and limitations. Update the roadmap checkpoint. Reserve
-regression thresholds for Stage 12.
+Closed on 2026-12-27. The review at test repository revision 5afef3f
+verified local archives for 11 completed runs and one interrupted run.
+Each completed run passed all thresholds and checks with zero HTTP failures
+and dropped starts. The interrupted run retained raw samples and stop.json.
+The linked reports record measurement revisions and environments.
+
+- [Calibration](reports/soak-calibration.md) verified resource limits and
+  cleanup after simulated stops. The [soak report](reports/soak.md) records
+  stable profile latency during 30 minutes at two operations/s. Memory
+  grew in both services. The cause and the effect of run order remain open.
+- [Transfer results](reports/breakpoint.md) show low ledger wait at
+  0.15 and 0.20/s. Two 0.25/s phases completed all 50 transfers each with
+  rising wait. At 0.30/s the backlog grew before two dropped starts and
+  a timeout. The generator cap and unknown settlement limit interpretation.
+  The exact sustainable rate remains open.
+- After draining at 0.25/s, recovery at 0.15/s completed all 30 transfers
+  with p95 within 1 ms of the reference. The pause allowed outstanding
+  work to clear before recovery began.
+
+Stage 12 will measure variability across comparable runs before setting
+regression thresholds. The cloud export and hosted dashboard follow-ups
+remain tracked in the [roadmap](ROADMAP.md).

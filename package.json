@@ -13,6 +13,7 @@
     "test:writes": "node infrastructure/smoke.mjs writes",
     "test:mixed": "node infrastructure/smoke.mjs mixed",
     "test:soak": "node infrastructure/smoke.mjs soak",
+    "baseline:verify": "node infrastructure/verify-baseline.mjs",
     "test:breakpoint": "node infrastructure/smoke.mjs breakpoint",
     "test:soak:pair": "node infrastructure/soak-pair.mjs",
     "test:volume": "node infrastructure/smoke.mjs volume",

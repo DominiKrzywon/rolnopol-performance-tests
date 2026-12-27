@@ -335,3 +335,21 @@ start. Report late requests separately. Never average window percentiles.
 Flag fewer than 100 successes with `sparseTail`. This is a sample-size
 warning, not a statistical guarantee above 100. In particular 12 purchases
 give a p99 very close to the slowest sale. Do not gate on p99.
+
+## Stage 12 reference checks
+
+Use the [full C instructions](RUNNING.md#full-c-reference-evidence).
+Verify the [reference plan](STAGE_12.md#121--freeze-one-reference-workload)
+against six streams, 600 business requests and 70 support requests.
+The support traffic includes 14 registrations, 20 logins (four in setup,
+ten in warm-up, two first-use replacement logins and four in teardown),
+two funding operations, eight balance reads, 12 fields, 12 offers and two
+ownership reads. Eight balance reads include an extra identity assertion.
+Expect 670 requests, 610 iterations, 1,348 passing checks, no HTTP failures,
+drops, late completions or failed thresholds and eight resource series.
+
+Run `node --test infrastructure/*.test.mjs`. Verify raw run IDs, the
+workload start marker, HTTP and check counts and the digest of the summary,
+raw samples, mix and writes reports. A changed archive, missing evidence,
+an incomplete cleanup or a guard stop prevents reference use. Preserve all
+attempts. Validate runner cohorts separately before estimating variance.
