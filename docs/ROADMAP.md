@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-\*\*Resume with a [manual Grafana walkthrough](RUNNING.md#watch-mixed-traffic-live) before Stage 11. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
+**Resume at Stage 11 — Soak and breakpoint.** Define resource budgets, stop conditions and longer observations. Follow up on a second published report and cloud export diagnostics at the next opted-in run.
 
 On cf9e168, [CI](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769079024) and [Pages redeployment](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/51769504458) passed. The public index and report 51767111775-1 returned HTTP 200. This redeployment used archived history. A fresh cloud export still needs verification.
 
@@ -14,9 +14,30 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 
 ## Current checkpoint
 
-### Stage 10.7 — Mixed monitoring
+### Stage 10.7 complete — Mixed monitoring
 
-The [dashboard](../monitoring/dashboards/mixed.json) separates base reads, replacement reads and writes. Verified the three first-round [archived runs](reports/mixed-workload.md) through the Grafana data source. Live observation remains for the manual walkthrough.
+The [dashboard](../monitoring/dashboards/mixed.json) separates base reads, replacement reads and writes. Verified the three first-round [archived runs](reports/mixed-workload.md) through the Grafana data source. The manual walkthrough covered all three variants. Traffic counters now use blue and error counters turn red at one.
+
+On 2026-12-26 (A and B) and 2026-12-27 (C), the manual series used tests
+3bc45e5 with a local dashboard color change by B. Fresh local Rolnopol
+1.128.0 (224c68d) instances used the [full comparison](reports/mixed-workload.md)
+settings, default persistence and limits, k6 2.4.0, Node 26.14.0, Docker
+Engine 29.10.2 and Compose 5.8.1. The local Linux engine on Windows reported
+12 shared CPUs and 16,700,420,096 shared bytes at review. Prometheus and
+Grafana ran locally. All 3952 checks passed across 1964 HTTP requests.
+No HTTP failures, dropped starts or interruptions occurred.
+
+| Run ID                             | Profile p95 ms | Offers p95 ms | Account p95 ms | History p95 ms | Peak app MB |
+| ---------------------------------- | -------------: | ------------: | -------------: | -------------: | ----------: |
+| mixed-full-a-default-1798277369485 |           5.82 |          5.91 |           5.11 |           5.54 |       68.85 |
+| mixed-full-b-default-1798278116410 |           5.51 |          6.41 |           6.00 |           5.41 |       70.16 |
+| mixed-full-c-default-1798359750016 |           5.46 |          5.88 |           5.66 |           4.78 |      133.38 |
+
+C completed one 4.71 ms profile request 445 ms after the 300 s window.
+The manual observations remain separate from the nine-run comparison,
+which requires zero late completions. The higher sampled memory peak in C
+warrants tracking over longer intervals. The single peak cannot establish
+a growth trend.
 
 ### Stage 10.6 complete — Repeated comparison
 
