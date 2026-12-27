@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import process from 'node:process';
 import { checkSpace, soakStop } from './soak.mjs';
+import { mixedSchedule } from '../tests/mixed/profiles.ts';
 import { deliveryReason, verifyDelivery } from './cloud.mjs';
 import { saveMix } from './mixed.mjs';
 import { schedules } from '../tests/stress/schedule.ts';
@@ -149,7 +150,8 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
   await query(port, 'vector(1)');
   const stages = schedules[report];
   const duration = stages?.reduce((sum, stage) => sum + stage.seconds, 0) ?? 60;
-  const range = stages || writes ? '15m' : '5m';
+  const seconds = soak ? mixedSchedule(writes.profile).seconds : 50;
+  const range = soak ? seconds + 600 + 's' : stages || writes ? '15m' : '5m';
   const start = Date.now();
   const run =
     (soak ? 'soak-' : '') +
@@ -171,7 +173,6 @@ export async function monitor(composeArgs, project, profile, cloud, writes) {
     .toString()
     .trim();
   const generator = project + '-generator';
-  const seconds = soak && writes.profile.startsWith('full-') ? 300 : 50;
   if (soak) checkSpace(directory, seconds);
   console.log('Monitoring testid=' + run);
   if (cloud) writeFileSync('results/cloud-run.txt', run + '\n');

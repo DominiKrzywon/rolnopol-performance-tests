@@ -1,4 +1,4 @@
-import { check, group } from 'k6';
+import { check, group, sleep } from 'k6';
 import type { Response } from 'k6/http';
 import { createField, getFields } from '../api/farm.api.ts';
 import { createFieldOffer } from '../api/marketplace.api.ts';
@@ -21,6 +21,8 @@ function createdId(response: Response, path: string, status: number) {
 
 export function prepareOffers(token: string, index: number, rounds: number) {
   return Array.from({ length: rounds }, (_, round) => {
+    // Leave room for setup calls under the 100-request API limit.
+    if (round > 0 && round % 30 === 0) sleep(31);
     const fieldId = group('Setup | Create field', () =>
       createdId(
         createField(token, `Farm ${index + 1} Field ${round + 1}`),

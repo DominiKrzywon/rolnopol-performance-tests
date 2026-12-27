@@ -14,6 +14,11 @@ The 24-panel revision was verified locally in Chrome using the Stage 6 dashboard
 
 ## Current checkpoint
 
+### Stage 11.2 — Profiles ready for local execution
+
+Run the [10-minute pair](RUNNING.md#soak-calibration) and review both
+results before the 30-minute series. Runtime verification is pending.
+
 ### Stage 11.1 complete — Soak calibration
 
 The [calibration report](reports/soak-calibration.md) records two successful

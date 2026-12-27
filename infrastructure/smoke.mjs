@@ -13,11 +13,12 @@ const volume = process.argv[2] === 'volume';
 const writes = volume || process.argv[2] === 'writes';
 const soak = process.argv[2] === 'soak';
 const mixed = soak || process.argv[2] === 'mixed';
-if (soak && !/^(full-)?[bc]$/.test(process.argv[3]))
-  throw new Error('Choose b, c, full-b or full-c for soak calibration');
+if (soak && !/^(full-|10m-|30m-)?[bc]$/.test(process.argv[3]))
+  throw new Error('Choose b or c with optional full-, 10m- or 30m- prefix');
 if (
   mixed &&
-  (process.argv.length !== 4 || !/^(full-)?[abc]$/.test(process.argv[3]))
+  (process.argv.length !== 4 ||
+    (!soak && !/^(full-)?[abc]$/.test(process.argv[3])))
 )
   throw new Error('Choose a, b, c, full-a, full-b or full-c');
 const monitored = mixed || cloud || writes || process.argv[2] === 'monitor';

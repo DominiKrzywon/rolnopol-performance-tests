@@ -1,12 +1,9 @@
 import type { Options } from 'k6/options';
+import { mixedSchedule } from './profiles.ts';
 
 export const profile = __ENV.MIXED_PROFILE ?? '';
-const cycles = profile.startsWith('full-') ? 6 : 1;
-export const variant = profile.replace(/^full-/, '');
-if (!['a', 'b', 'c'].includes(variant)) throw new Error('Choose a, b or c');
-
-const period = 50;
-export const seconds = period * cycles;
+const { cycles, period, variant, seconds } = mixedSchedule(profile);
+export { variant, seconds };
 export const profileOffsetMs = 100;
 export const transfers = 5 * cycles;
 export const purchases = 2 * cycles;

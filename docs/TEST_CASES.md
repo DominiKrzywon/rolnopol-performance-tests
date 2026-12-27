@@ -107,6 +107,11 @@ apply with scaled balances. A expects 558 business requests, 624 total HTTP,
 
 ### PERF-011 soak calibration
 
+For 10m and 30m expect respectively 1200 and 3600 business requests,
+1294 and 3790 total HTTP requests, 1210 and 3610 iterations, and 2596
+and 7588 passing checks per variant. Each extra offer adds two setup
+requests. See the [data budgets](STAGE_11.md#112--extend-perf-011-for-a-soak).
+
 Use the same B and C counts and settlement checks for the corresponding
 pilot or full duration. Use [bounded local services](RUNNING.md#soak-calibration)
 and keep these run IDs separate from the uncapped Stage 10 comparison.

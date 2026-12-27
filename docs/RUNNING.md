@@ -154,6 +154,20 @@ same three reads. The arrival executor controls pacing without a final sleep.
 
 ## Soak calibration
 
+For Stage 11.2 start local monitoring and run the ten-minute pair.
+The runner starts C then B on fresh instances and stops on failure.
+Save both printed IDs and review the results before extending duration.
+
+```sh
+npm run monitoring:up
+npm run test:soak:pair -- 10m
+```
+
+For Stage 11.3 run `npm run test:soak:pair -- 30m` followed by
+`npm run test:soak:pair -- 30m bc` after reviewing the first pair.
+To run one profile use `npm run test:soak -- 10m-b` with the desired
+duration and variant. Allow extra time for setup and cleanup.
+
 Start local monitoring. Run these commands individually and inspect the
 first result before continuing. Use only a dedicated local instance.
 
