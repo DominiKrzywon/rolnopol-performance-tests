@@ -31,18 +31,9 @@ jobs:
           ref: ${{ steps.app.outputs.sha }}
           path: results/app
           persist-credentials: false
-      - name: Prepare writable monitoring and generator mounts
+      - name: Record environment before checking mounts
         run: |
           mkdir -p results/monitor results/telemetry
-          # The host writes metadata and k6 writes reports as UID 12345.
-          if ! command -v setfacl >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y acl
-          fi
-          setfacl -m d:u:12345:rwx results/monitor
-          mkdir results/monitor/probe
-          docker run --rm --network none --entrypoint sh -v "$PWD/results/monitor/probe:/results" grafana/k6:2.4.0 -c 'test -w /results'
-          rmdir results/monitor/probe
           {
             echo "Tests $GITHUB_SHA"
             echo "App $(git -C "$ROLNOPOL_REPO" rev-parse HEAD)"
@@ -51,11 +42,26 @@ jobs:
             docker compose version
             node --version
           } | tee results/environment.txt
+      - name: Verify shared report directory writes
+        shell: bash
+        run: |
+          # New run directories inherit the k6 group while the runner keeps ownership.
+          sudo chgrp 12345 results/monitor
+          sudo chmod 2775 results/monitor
+          umask 0002
+          node -e "require('node:fs').mkdirSync('results/monitor/probe')"
+          docker run --rm --network none --entrypoint sh \
+            -v "$PWD/results/monitor/probe:/results" grafana/k6:2.4.0 \
+            -ec 'id; ls -ldn /results; echo ok > /results/proof' \
+            2>&1 | tee -a results/environment.txt
+          grep -qx ok results/monitor/probe/proof
       - name: Start local monitoring
         run: npm run monitoring:up
       - name: Run one isolated reference
         timeout-minutes: 18
-        run: npm run test:soak -- full-c
+        run: |
+          umask 0002
+          npm run test:soak -- full-c
       - name: Verify the single archive
         run: |
           dirs=(results/monitor/soak-mixed-full-c-default-*)

@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 12.4 — Offline comparison.** Freeze a rule before collecting three new local holdouts from 7efcfc8. Hosted execution remains on hold at the owner's request.
+**Resume at Stage 12.4 — Offline comparison.** Freeze a rule before collecting three new local holdouts from 7efcfc8. The hosted mount fix awaits a manual pilot on the updated revision.
 
 On 2026-12-27 the public Pages index linked [attempt 1](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-1/report.html) and [attempt 3](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-3/report.html). Both returned HTTP 200. Both used browsing on b031ff9 with cloud export enabled. The newer diagnostic code still needs a fresh opted-in export.
 
@@ -20,7 +20,9 @@ Five sequential full C runs passed across two sessions on 7efcfc8.
 The [report](reports/baselines.md) records profile and offers relative MAD
 of 2.83% and 5.50%, respectively. Raw sample calculations reproduced
 the reported p95 values. The manual hosted workflow passed local actionlint.
-Keep GitHub execution and publication on hold. Hosted variability and
+The [first hosted attempt](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/52146914801/job/161248604054)
+stopped at the write probe before k6 ran. The updated workflow uses group
+inheritance and records diagnostics before the probe. Hosted variability and
 false alarm rates remain unknown.
 
 ### Stage 12.1–12.2 — Full C pilot verified
