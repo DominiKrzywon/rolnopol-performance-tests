@@ -322,6 +322,19 @@ export function saveManifest(directory, manifest) {
   );
 }
 
+export function runtimeIdentity(run, image) {
+  if (!/^sha256:[a-f0-9]{64}$/.test(image))
+    throw new Error('Expected a local application image ID');
+  const [platform, layers] = docker(
+    'image',
+    'inspect',
+    image,
+    '--format',
+    '{{.Os}}/{{.Architecture}} {{json .RootFS.Layers}}',
+  ).split(' ');
+  return { run, image, platform, layers: JSON.parse(layers) };
+}
+
 export function finishBaseline(directory, manifest, project, completed, down) {
   manifest.finishedAt = Date.now();
   manifest.cleanup = false;
@@ -342,6 +355,10 @@ export function finishBaseline(directory, manifest, project, completed, down) {
         git('rev-parse', 'HEAD') !== manifest.tests.revision)
     )
       throw new Error('Test checkout changed during baseline run');
+    manifest.runtime = runtimeIdentity(
+      manifest.run,
+      manifest.environment.containers.rolnopol.id,
+    );
     manifest.result = verifyArtifacts(directory, manifest.run);
     const status = manifest.tests.dirty ? 'pilot' : 'valid';
     validateManifest({ ...manifest, status });

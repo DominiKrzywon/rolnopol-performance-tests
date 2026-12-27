@@ -353,3 +353,26 @@ workload start marker, HTTP and check counts and the digest of the summary,
 raw samples, mix and writes reports. A changed archive, missing evidence,
 an incomplete cleanup or a guard stop prevents reference use. Preserve all
 attempts. Validate runner cohorts separately before estimating variance.
+
+## Stage 12 repeatability
+
+Use the [repeatability procedure](RUNNING.md#full-c-repeatability).
+Collect five sequential references across at least two sessions from one
+clean revision. Check the original run ID and image ID on any supplemental
+`runtime.json`. Require matching platform and ordered application image
+layers, app revision, test revision, workload and analysis fingerprints,
+container limits, monitoring and host configuration. Retain the original
+image IDs. Missing layer evidence requires matching original IDs throughout.
+
+Test outliers, a zero median, mismatched images, overlapping runs, reversed
+session order, missing resource peaks and accidental inclusion of a sixth
+run. For each endpoint sort the five p95 observations, take the middle
+value, then take the middle absolute deviation from that median. Compare
+the results to `baseline:stats` before rounding for display. Keep individual
+run latencies, the measured peaks and telemetry gaps. A sample of five
+provides a descriptive spread. Leave false alarm estimation to fresh data.
+
+Check the manual workflow with actionlint. On an authorized hosted pilot
+inspect the mounted report directory, CPU and memory headroom, eight
+resource series, final manifest, cleanup and artifact contents. Keep the
+hosted assessment pending until that evidence is available.

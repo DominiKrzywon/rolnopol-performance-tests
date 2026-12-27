@@ -1,0 +1,293 @@
+{
+  "method": "full-c-p95-mad-v1",
+  "application": {
+    "revision": "224c68dd6c31d5f1f14308cca7e5352f7fa1a20e",
+    "version": "1.128.0"
+  },
+  "tests": {
+    "revision": "7efcfc84d133a3084236467a257e68cacf02dba1",
+    "dirty": false,
+    "workload": "2776d00a40e9dc2c94493be13901498caa6c022aa94f453e01ef3a119755d546",
+    "analysis": "f78983ced1788463f6a0af1e75d0fe05f041f263aab48755d6d393ca88627a24"
+  },
+  "environment": {
+    "runner": "local",
+    "os": "win32 10.0.19045",
+    "cpu": "Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz",
+    "cpus": 12,
+    "memory": 34220023808,
+    "engine": "29.10.2",
+    "dockerOS": "Docker Desktop",
+    "dockerCPUs": 12,
+    "dockerMemory": 16700407808,
+    "node": "v26.14.0",
+    "compose": "5.8.1",
+    "monitoring": "local",
+    "scrapeInterval": "2s",
+    "data": "fresh pinned snapshot",
+    "ledgerProbe": true,
+    "cloud": false,
+    "monitoringImages": [
+      "2175aaa91c96733d86d31cf270d5310b278654b03f5718c59de12a865380a31f",
+      "38c3b05c3bc744ff1b0b7b4eb82196026442845e62a1e2073795565da506d7a2",
+      "5b4900b042ccfa8b0a73df622c3a60f2322faeb2be800cbee5aa7b44d241649e"
+    ],
+    "containers": {
+      "rolnopol": {
+        "cpus": 2,
+        "memory": 536870912,
+        "image": "rolnopol-perf-local:224c68d",
+        "layers": [
+          "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530",
+          "sha256:592c2d619418910405f974a481af26b63a001776ea0965e8a281437c87a673a7",
+          "sha256:611db345ca0d94ba64525020efea7932672bdc530c22caba6c9bbb1f436b3aa4",
+          "sha256:9f03667c373aec278a18c600de907795dda2da1565d289cfc211f607c27aaf5a",
+          "sha256:f7e75b887991935b9629ef66bb122ae15811966c8b9eccabfe507a027b840717",
+          "sha256:49e9f94787c7d75b81b5c31259919374b3c67cd5f0140b859339446160869060",
+          "sha256:8eed2e9dbfe6292ba552e8b206b71b798d1f8849d46156a29229ae427813431a"
+        ],
+        "platform": "linux/amd64"
+      },
+      "k6": {
+        "cpus": 2,
+        "memory": 536870912,
+        "image": "grafana/k6:2.4.0",
+        "id": "sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276"
+      }
+    },
+    "k6": "2.4.0"
+  },
+  "workload": {
+    "profile": "full-c",
+    "seconds": 300,
+    "vus": 10,
+    "planned": {
+      "profile": 300,
+      "offers": 120,
+      "account": 90,
+      "history": 48,
+      "extraTransferSlot": 30,
+      "extraPurchaseSlot": 12
+    },
+    "requests": 670,
+    "iterations": 610,
+    "checks": 1348
+  },
+  "offerCount": {
+    "min": 34,
+    "med": 34,
+    "p(95)": 34,
+    "p(99)": 34,
+    "max": 34,
+    "count": 120
+  },
+  "runs": [
+    {
+      "run": "soak-mixed-full-c-default-1798390954170",
+      "session": "local-01",
+      "order": 1,
+      "startedAt": 1798390954170,
+      "finishedAt": 1798391342328,
+      "p95Ms": {
+        "profile": 5.87319405,
+        "offers": 7.068605949999999
+      },
+      "peaks": {
+        "cpu_percent": {
+          "rolnopol": 16.93,
+          "k6": 4.47
+        },
+        "memory_bytes": {
+          "rolnopol": 71009566.72,
+          "k6": 33963376.64
+        }
+      },
+      "telemetry": {
+        "missedPolls": 2,
+        "incompleteBytes": 1,
+        "maxGapMs": 4647,
+        "lastIncomplete": "Incomplete Docker stats byte reading k6.NetIO.rx",
+        "series": 8
+      },
+      "offerBodyChars": {
+        "min": 9671,
+        "med": 9671,
+        "p(95)": 9671,
+        "p(99)": 9671,
+        "max": 9671,
+        "count": 120
+      },
+      "artifacts": "95e7b25459b8d6a6ea46a5f063751d19bfdd94a436287213691da69dd6cd1c18",
+      "imageIndex": "sha256:431817162fceaa6bb5a1b3b62cf2c3ab52ecefa1404bdc3254b2081711ac0258",
+      "imageManifest": "sha256:a3fe9b3f90cab4b7804411ac3bff398d15e000a54c0559ba4a69e36f499237d9"
+    },
+    {
+      "run": "soak-mixed-full-c-default-1798391350511",
+      "session": "local-01",
+      "order": 2,
+      "startedAt": 1798391350511,
+      "finishedAt": 1798391739174,
+      "p95Ms": {
+        "profile": 6.4092568000000005,
+        "offers": 7.022590999999999
+      },
+      "peaks": {
+        "cpu_percent": {
+          "rolnopol": 13.88,
+          "k6": 4.43
+        },
+        "memory_bytes": {
+          "rolnopol": 62820188.16,
+          "k6": 34078720
+        }
+      },
+      "telemetry": {
+        "missedPolls": 1,
+        "incompleteBytes": 0,
+        "maxGapMs": 3008,
+        "series": 8
+      },
+      "offerBodyChars": {
+        "min": 9671,
+        "med": 9671,
+        "p(95)": 9671,
+        "p(99)": 9671,
+        "max": 9671,
+        "count": 120
+      },
+      "artifacts": "97da64cd66ba04a1cf79574dbbc15a1e75b2e817d5c5bdd6639984e601290b01",
+      "imageIndex": "sha256:d5dcbc4ca1174da6a920ad67c98f99aaf00f21a0623b9024a109f72ea5721c12",
+      "imageManifest": "sha256:fcae298a3b345371c9623d78550badbdb38599ae9bcf60c68779a047a6fc4a24"
+    },
+    {
+      "run": "soak-mixed-full-c-default-1798391747282",
+      "session": "local-01",
+      "order": 3,
+      "startedAt": 1798391747282,
+      "finishedAt": 1798392135979,
+      "p95Ms": {
+        "profile": 6.046135950000001,
+        "offers": 10.552136699999998
+      },
+      "peaks": {
+        "cpu_percent": {
+          "rolnopol": 13.67,
+          "k6": 5.35
+        },
+        "memory_bytes": {
+          "rolnopol": 71837941.76,
+          "k6": 32883343.36
+        }
+      },
+      "telemetry": {
+        "missedPolls": 1,
+        "incompleteBytes": 0,
+        "maxGapMs": 3002,
+        "series": 8
+      },
+      "offerBodyChars": {
+        "p(95)": 9671,
+        "p(99)": 9671,
+        "max": 9671,
+        "count": 120,
+        "min": 9671,
+        "med": 9671
+      },
+      "artifacts": "dc57cc1488f8142b12a995e92ea9513a018f37a38e96b7e594becee637ea4b12",
+      "imageIndex": "sha256:bcf729116966cd0f8942452823abb896dafb1591e89b09cabca0a0b3ee6b4727",
+      "imageManifest": "sha256:8c7864894f1f9f168acd8e025415c8724514be61d89aa5f49e3830b99fe4ecd1"
+    },
+    {
+      "run": "soak-mixed-full-c-default-1798392264201",
+      "session": "local-02",
+      "order": 1,
+      "startedAt": 1798392264201,
+      "finishedAt": 1798392652008,
+      "p95Ms": {
+        "profile": 6.3508799499999995,
+        "offers": 6.636324999999999
+      },
+      "peaks": {
+        "cpu_percent": {
+          "rolnopol": 16.85,
+          "k6": 5.13
+        },
+        "memory_bytes": {
+          "rolnopol": 68608327.68,
+          "k6": 34886123.52
+        }
+      },
+      "telemetry": {
+        "missedPolls": 3,
+        "incompleteBytes": 2,
+        "maxGapMs": 4326,
+        "lastIncomplete": "Incomplete Docker stats byte reading rolnopol.NetIO.tx",
+        "series": 8
+      },
+      "offerBodyChars": {
+        "min": 9671,
+        "med": 9671,
+        "p(95)": 9671,
+        "p(99)": 9671,
+        "max": 9671,
+        "count": 120
+      },
+      "artifacts": "0f0e3ca9b55bda0de5348cd3869f3787f00785626c18dc1d600fc8ec79705145",
+      "imageIndex": "sha256:3b3141796b9d51dfc10064a97bc80933fc8e1c8634cef52231cb993e4d12c5df",
+      "imageManifest": "sha256:3bd9fe1c0960d890854c88e6804376567b8c4acc80b56d96bd6973e271f59679"
+    },
+    {
+      "run": "soak-mixed-full-c-default-1798392660127",
+      "session": "local-02",
+      "order": 2,
+      "startedAt": 1798392660127,
+      "finishedAt": 1798393048030,
+      "p95Ms": {
+        "profile": 6.232815,
+        "offers": 4.918914949999999
+      },
+      "peaks": {
+        "cpu_percent": {
+          "rolnopol": 19.26,
+          "k6": 4.51
+        },
+        "memory_bytes": {
+          "rolnopol": 69111644.16,
+          "k6": 34351349.76
+        }
+      },
+      "telemetry": {
+        "missedPolls": 2,
+        "incompleteBytes": 1,
+        "maxGapMs": 4833,
+        "lastIncomplete": "Incomplete Docker stats byte reading k6.NetIO.rx",
+        "series": 8
+      },
+      "offerBodyChars": {
+        "max": 9671,
+        "count": 120,
+        "min": 9671,
+        "med": 9671,
+        "p(95)": 9671,
+        "p(99)": 9671
+      },
+      "artifacts": "cddb5c29ceb6ac5108a6f62ea69ffff8f1611a79216cf15a6467423202066125",
+      "imageIndex": "sha256:2b1063b920b99c6a2b73a1b7501a355ee4065f6713ca4445834b28dd9439e3b1",
+      "imageManifest": "sha256:6e9a9902f8574c024bd77acb3c040d84dabf387bcd4a1e65a904cc00ced5d44b"
+    }
+  ],
+  "profile": {
+    "minMs": 5.87319405,
+    "maxMs": 6.4092568000000005,
+    "medianMs": 6.232815,
+    "madMs": 0.1764418000000001,
+    "relativeMadPercent": 2.8308525120671812
+  },
+  "offers": {
+    "minMs": 4.918914949999999,
+    "maxMs": 10.552136699999998,
+    "medianMs": 7.022590999999999,
+    "madMs": 0.386266,
+    "relativeMadPercent": 5.500334563126344
+  }
+}

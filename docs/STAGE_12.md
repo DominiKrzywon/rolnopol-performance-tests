@@ -89,6 +89,12 @@ sample checks but lacks a manifest. Exclude both from reference estimates.
 
 ## 12.3 — Measure repeatability
 
+The [local series](reports/baselines.md) is complete. Use the
+[offline analysis](RUNNING.md#full-c-repeatability) to reproduce it.
+The [manual workflow](../.github/workflows/baseline.yml) passed local
+actionlint only. Hosted execution is on hold at the owner's request.
+The three validation runs are reserved for 12.4.
+
 Start with five valid unchanged local runs across two sessions, then reserve
 three fresh unchanged runs for validation. Freeze the proposed rule before
 opening the validation results. Budget 40 minutes of scheduled traffic per

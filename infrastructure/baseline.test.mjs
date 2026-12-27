@@ -13,6 +13,7 @@ import {
 } from './baseline.mjs';
 import { verifySeries, verifyRun } from './verify-baseline.mjs';
 import { bytes } from './monitor.mjs';
+import { dispersion, summarize } from './repeatability.mjs';
 
 function fixture() {
   const { planned } = referencePlan();
@@ -211,4 +212,87 @@ test('only distinct runs with matching controlled inputs form a reference series
   b.tests.dirty = true;
   validateManifest(b);
   assert.throws(() => verifySeries([a, b]), /Pilot/);
+});
+
+test('only equal ordered layers on the same platform can replace different image indexes', () => {
+  const a = manifest(),
+    b = manifest(2);
+  for (const record of [a, b]) {
+    const image = 'sha256:' + String(record.order).repeat(64);
+    const containers = record.environment.containers;
+    containers.rolnopol = { ...containers.rolnopol, id: image };
+    record.runtime = {
+      run: record.run,
+      image,
+      layers: ['sha256:' + 'a'.repeat(64), 'sha256:' + 'b'.repeat(64)],
+      platform: 'linux/amd64',
+    };
+  }
+  verifySeries([a, b]);
+  b.runtime.platform = 'linux/arm64';
+  assert.throws(() => verifySeries([a, b]), /Incomparable/);
+  b.runtime.platform = a.runtime.platform;
+  b.runtime.layers.reverse();
+  assert.throws(() => verifySeries([a, b]), /Incomparable/);
+  b.runtime.image = a.runtime.image;
+  assert.throws(() => verifySeries([a, b]), /Invalid runtime/);
+  delete b.runtime;
+  assert.throws(() => verifySeries([a, b]), /Incomparable/);
+});
+
+test('MAD uses unrounded per-run observations and retains a slow outlier', () => {
+  assert.deepEqual(dispersion([100, 5, 4, 6, 3]), {
+    minMs: 3,
+    maxMs: 100,
+    medianMs: 5,
+    madMs: 1,
+    relativeMadPercent: 20,
+  });
+  assert.equal(dispersion([0, 0, 1]).relativeMadPercent, null);
+  assert.equal(dispersion([1, 1, 1]).madMs, 0);
+  assert.equal(dispersion([1, 2, 3, 4]).medianMs, 2.5);
+  for (const values of [[], [null], [NaN], [-1]])
+    assert.throws(() => dispersion(values));
+});
+
+function references() {
+  return [1, 2, 3, 4, 5].map((i) => {
+    const record = manifest(i * 500000);
+    record.session = i < 4 ? 'first' : 'second';
+    record.order = i < 4 ? i : i - 3;
+    record.result.streams.profile.p95Ms = i;
+    record.peaks = {
+      cpu_percent: { rolnopol: 5, k6: 1 },
+      memory_bytes: { rolnopol: 5000, k6: 3000 },
+    };
+    return record;
+  });
+}
+
+test('five ordered independent observations per stream, without validation data', () => {
+  const records = references();
+  const report = summarize([...records].reverse());
+  assert.equal(report.profile.medianMs, 3);
+  assert.equal(report.offers.medianMs, 5);
+  assert.deepEqual(
+    report.runs.map((r) => r.run),
+    records.map((r) => r.run),
+  );
+  assert.throws(() => summarize(records.slice(1)), /five/);
+  assert.throws(() => summarize([...records, manifest()]), /five/);
+  records[0].finishedAt = records[1].startedAt + 1;
+  assert.throws(() => summarize(records), /Overlapping/);
+});
+
+test('one session, reversed order or missing resource evidence cannot qualify', () => {
+  const records = references();
+  records[0].order = 4;
+  assert.throws(() => summarize(records), /Session order/);
+  records.forEach((r, i) => {
+    r.session = 'one';
+    r.order = i + 1;
+  });
+  assert.throws(() => summarize(records), /two sessions/);
+  delete records[2].peaks.memory_bytes.k6;
+  assert.throws(() => summarize(records), /resource peaks/);
 });

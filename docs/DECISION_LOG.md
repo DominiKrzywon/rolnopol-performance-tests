@@ -1,5 +1,24 @@
 # Project decisions
 
+## Compare the application filesystem alongside the pinned workload
+
+The local full C series used cached build layers, yet consecutive builds
+changed the Docker image index, config and platform manifest IDs. The
+application runs from a pinned Git archive with a versioned Dockerfile,
+Compose command and ledger probe. Keep the original IDs in evidence and
+compare the platform and ordered root filesystem layer digests together
+with these controlled inputs. Keep exact identities for k6 and monitoring.
+Reject mixed evidence formats, reordered layers and different platforms.
+Matching layers alone cannot prove identical runtime configuration.
+
+## Calculate spread across independent runs
+
+Use one full-window HTTP 200 p95 per endpoint per run. Report unscaled MAD
+in milliseconds and relative MAD as a percentage of the median, undefined
+when the median is zero. Keep slow valid runs and use a separate set of
+observations for validation. A descriptive baseline does not approve an SLO
+or a regression threshold.
+
 ## Keep k6 lifecycle exports local to each entry point
 
 Each entry script exports its own `setup()` when it needs prepared data.

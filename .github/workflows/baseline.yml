@@ -1,0 +1,83 @@
+name: Manual full C reference
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      ROLNOPOL_REPO: ${{ github.workspace }}/results/app
+      BASELINE_SESSION: hosted-${{ github.run_id }}
+      BASELINE_ORDER: ${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Read pinned application revision
+        id: app
+        run: |
+          node --input-type=module -e "import { revision } from './infrastructure/app.mjs'; console.log('sha=' + revision)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: jaktestowac/rolnopol
+          ref: ${{ steps.app.outputs.sha }}
+          path: results/app
+          persist-credentials: false
+      - name: Prepare writable monitoring and generator mounts
+        run: |
+          mkdir -p results/monitor results/telemetry
+          # The host writes metadata and k6 writes reports as UID 12345.
+          if ! command -v setfacl >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y acl
+          fi
+          setfacl -m d:u:12345:rwx results/monitor
+          mkdir results/monitor/probe
+          docker run --rm --network none --entrypoint sh -v "$PWD/results/monitor/probe:/results" grafana/k6:2.4.0 -c 'test -w /results'
+          rmdir results/monitor/probe
+          {
+            echo "Tests $GITHUB_SHA"
+            echo "App $(git -C "$ROLNOPOL_REPO" rev-parse HEAD)"
+            echo "Session $BASELINE_SESSION attempt $BASELINE_ORDER"
+            docker info --format 'CPUs {{.NCPU}} Memory {{.MemTotal}}'
+            docker compose version
+            node --version
+          } | tee results/environment.txt
+      - name: Start local monitoring
+        run: npm run monitoring:up
+      - name: Run one isolated reference
+        timeout-minutes: 18
+        run: npm run test:soak -- full-c
+      - name: Verify the single archive
+        run: |
+          dirs=(results/monitor/soak-mixed-full-c-default-*)
+          test "${#dirs[@]}" -eq 1
+          test -s "${dirs[0]}/mixed-full-c.html"
+          node infrastructure/verify-baseline.mjs "${dirs[0]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          node -e "if (require('./'+process.argv[1]+'/manifest.json').status !== 'valid') process.exit(1)" "${dirs[0]}"
+        shell: bash
+      - name: Remove monitoring and check workload cleanup
+        if: always()
+        run: |
+          docker compose -f compose.monitoring.yaml down --volumes
+          test -z "$(docker ps -aq --filter name=rolnopol-smoke-)"
+          test -z "$(docker network ls -q --filter name=rolnopol-smoke-)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: full-c-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            results/environment.txt
+            results/monitor/soak-mixed-full-c-default-*/*.json
+            results/monitor/soak-mixed-full-c-default-*/samples.jsonl
+            results/monitor/soak-mixed-full-c-default-*/mixed-full-c.html

@@ -254,6 +254,51 @@ failed poll skips the snapshot. Inspect `telemetry.missedPolls`,
 The gap measures observed telemetry age during guard checks. It is not a
 count of lost Prometheus samples. The 30-second freshness guard still applies.
 
+## Full C repeatability
+
+Pin a clean checkout for **all** measurements, including later holdouts.
+Keep results outside tracked files. Start monitoring once and run full C
+sequentially. Use three attempts in the first session and two in the
+second, reviewing the first session before continuing. Record every attempt
+and investigate any stop. The five references must be distinct, valid and
+comparable. Hold back any validation runs until the reference is frozen.
+
+To reproduce the first series after the analysis code has been added,
+pass the five printed archive directories explicitly. The following
+PowerShell example reads IDs from the versioned report and expects local
+archives under `results/monitor`:
+
+```powershell
+$series = Get-Content docs/reports/baseline-full-c.json -Raw | ConvertFrom-Json
+$dirs = $series.runs | ForEach-Object { Join-Path results/monitor $_.run }
+npm run baseline:verify -- @dirs
+npm run --silent baseline:stats -- @dirs
+```
+
+The second command prints JSON to standard output. Review before storing
+a new series. It reports the median and median absolute deviation (MAD)
+across five per-run p95 values, along with resource peaks and run order.
+The verifier uses the platform and ordered filesystem layer digests for
+the application alongside pinned app, Dockerfile and Compose inputs.
+Rebuilds can change the image config and index even with cached layers.
+Keep the original image IDs for audit. If no layer evidence exists, the full
+image ID must match. Never mix the two identity methods. Preserve
+`runtime.json` alongside the original archives from the first series.
+
+Current runs capture application layers in the manifest. For later
+holdouts measured with the original `7efcfc8` checkout, use the newer
+analysis checkout to run `npm run baseline:verify -- --capture-runtime <directory>`
+after each clean run, before Docker rebuilds the next image. This opt-in
+mode inspects the exact local image ID and writes a new `runtime.json`.
+It refuses to overwrite existing evidence. Ordinary verification stays offline.
+
+The [manual hosted workflow](../.github/workflows/baseline.yml) runs
+one full C profile per dispatch on Ubuntu. It requires Actions minutes.
+It has no push, PR or scheduled trigger. It keeps evidence for 14 days
+and uses local monitoring without cloud export or Pages. Download the
+archive and verify it offline before collecting more data. Analyze hosted
+workers separately and check hardware and runtime compatibility first.
+
 ## Mixed workload pilot
 
 Start local monitoring and run one condition at a time. Each command creates
