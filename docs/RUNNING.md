@@ -491,9 +491,26 @@ fingerprints in [pages.mjs](../infrastructure/pages.mjs). Review changes to the
 dashboard, metric names, tags and thresholds before updating those fingerprints.
 
 If deployment fails after the history commit, verify the Pages source and run
-**Actions → Redeploy report history → Run workflow** on `main`. This deploys
-the current `report-history` snapshot without running k6 or requiring the
-original Actions artifact. Removing a published run requires removing
+**Actions → Redeploy report history → Run workflow** on `main`. This rebuilds
+the portfolio from the main template and the retained reports in
+`report-history`. The staging directory contains only the generated index
+and the existing runs. This path leaves history untouched and requires no
+new k6 run, Actions artifact or cloud credentials.
+
+To preview the same build locally, use a fresh directory under
+`results/` and run the following from the repository root in PowerShell.
+
+```powershell
+git fetch origin report-history
+New-Item -ItemType Directory results/portfolio
+git -c core.autocrlf=false archive --output=results/portfolio/history.tar origin/report-history runs
+tar -xf results/portfolio/history.tar -C results/portfolio
+node --input-type=module -e "import {buildIndex} from './infrastructure/portfolio.mjs'; buildIndex('results/portfolio')"
+```
+
+Open `results/portfolio/index.html`. If a template change breaks the site,
+restore the last verified template and renderer on main, then run Redeploy
+report history again. Removing a published run requires removing
 its directory from the history branch and rebuilding the index. Earlier Git
 commits can still contain that report.
 

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
-import { mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import process from 'node:process';
+import { buildIndex } from './portfolio.mjs';
 import { publication, publicReport } from './pages.mjs';
 
 function localPreview([, , source, id, revision, environment]) {
@@ -89,15 +90,4 @@ const dir = root + '/runs/' + id;
 mkdirSync(dir, { recursive: true });
 writeFileSync(dir + '/report.html', report);
 writeFileSync(dir + '/metrics.json', JSON.stringify(record));
-const runs = readdirSync(root + '/runs')
-  .map((name) =>
-    JSON.parse(readFileSync(root + '/runs/' + name + '/metrics.json', 'utf8')),
-  )
-  .sort((a, b) => b.date.localeCompare(a.date));
-const page = readFileSync('infrastructure/preview.html', 'utf8');
-writeFileSync(
-  root + '/index.html',
-  page.replace('/*RUNS*/ []', () =>
-    JSON.stringify(runs).replaceAll('<', '\\u003c'),
-  ),
-);
+buildIndex(root, { local: !pages });

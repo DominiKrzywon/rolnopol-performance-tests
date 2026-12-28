@@ -4,7 +4,7 @@ I use **k6 and TypeScript** to investigate what limits the Rolnopol REST API.
 Each run starts a fresh, pinned application in Docker Compose. Prometheus and
 Grafana track the app and load generator separately.
 
-[Interactive k6 reports](https://dominikrzywon.github.io/rolnopol-performance-tests/) · [Test cases](docs/TEST_CASES.md) · [Run guide](docs/RUNNING.md) · [CI workflow](.github/workflows/ci.yml)
+[Why did 280 reads fail in one minute?](https://dominikrzywon.github.io/rolnopol-performance-tests/) · [Interactive k6 reports](https://dominikrzywon.github.io/rolnopol-performance-tests/#reports) · [Test cases](docs/TEST_CASES.md) · [Run guide](docs/RUNNING.md) · [CI workflow](.github/workflows/ci.yml)
 
 ## Findings from local experiments
 

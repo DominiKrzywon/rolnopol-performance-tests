@@ -2,132 +2,796 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Rolnopol · Performance reports</title>
+  <title>Rolnopol — Performance engineering · API rate limits</title>
   <style>
     * {
       box-sizing: border-box;
     }
+    :root {
+      --ink: #112f2a;
+      --green: #00694d;
+      --muted: #49635d;
+      --rule: #c9d4cd;
+      --lime: #bbef87;
+      --orange: #ffa579;
+      --mono: ui-monospace, Consolas, monospace;
+    }
     body {
       margin: 0;
-      color-scheme: dark;
-      background: #101318;
-      color: #eef2fa;
-      font: 16px/1.5 system-ui;
+      color: var(--ink);
+      background: #fafbf6;
+      font:
+        17px/1.58 system-ui,
+        sans-serif;
     }
-    main {
-      width: min(1080px, 92%);
-      margin: 5vh auto;
+    main,
+    nav,
+    footer {
+      width: min(1140px, 90%);
+      margin: auto;
     }
-    header {
-      padding: 24px 0;
-      border-top: 3px solid #69b4ff;
+    nav,
+    nav div,
+    .brand,
+    .legend,
+    .charthead,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
     }
-    h1 {
-      font-size: clamp(34px, 5vw, 62px);
-      letter-spacing: -0.05em;
-      line-height: 1.04;
-      margin: 16px 0;
-    }
-    p,
-    small {
-      color: #afbacc;
-    }
-    section {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr));
-      gap: 20px;
-    }
-    article {
-      background: #1b2029;
-      border: 1px solid #333c49;
-      padding: clamp(16px, 3vw, 32px);
-      border-radius: 16px;
-    }
-    h2 {
-      margin: 6px 0;
-      font-size: 26px;
-    }
-    dl {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      font-variant-numeric: tabular-nums;
-    }
-    dt,
-    dd {
-      margin: 0;
-      border-bottom: 1px solid #343c49;
-      padding: 9px 0;
-    }
-    dd {
-      text-align: right;
-      font-weight: 650;
+    nav {
+      padding: 21px 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: 15px;
     }
     a {
-      display: inline-block;
-      background: #115f50;
-      color: white;
-      text-decoration: none;
-      padding: 11px 20px;
-      border-radius: 8px;
+      color: var(--green);
+      text-underline-offset: 4px;
+      font-weight: 600;
     }
     a:hover {
-      background: #10342f;
+      text-decoration-thickness: 2px;
+    }
+    nav a,
+    .button {
+      text-decoration: none;
+      color: var(--ink);
+    }
+    nav a:hover {
+      text-decoration: underline;
+    }
+    .brand {
+      font-size: 22px;
+      letter-spacing: -0.05em;
+      gap: 10px;
+      font-weight: 780;
+    }
+    :focus-visible {
+      outline: 3px solid #c85514;
+      outline-offset: 4px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1,
+    h2,
+    h3 {
+      line-height: 1.08;
+      letter-spacing: -0.05em;
+    }
+    h1 {
+      font-size: clamp(48px, 5.25vw, 76px);
+      margin: 22px 0 24px;
+      max-width: 14ch;
+      line-height: 1.01;
+    }
+    h2 {
+      font-size: clamp(32px, 3.8vw, 52px);
+      margin: 12px 0 22px;
+    }
+    h3 {
+      font-size: 25px;
+      margin-bottom: 12px;
+    }
+    p {
+      color: var(--muted);
+      max-width: 68ch;
+    }
+    p + p {
+      margin-top: 16px;
+    }
+    .kicker,
+    .legend,
+    .charthead,
+    small,
+    code,
+    pre,
+    caption {
+      font: 14px/1.5 var(--mono);
+    }
+    .kicker,
+    .charthead,
+    caption {
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--green);
+    }
+    .hero,
+    .split,
+    .pair,
+    #runs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(26px, 5vw, 80px);
+    }
+    .hero {
+      align-items: center;
+      padding: clamp(44px, 6vw, 88px) 0;
+    }
+    .hero p {
+      font-size: clamp(18px, 1.5vw, 21px);
+      max-width: 41ch;
+    }
+    strong {
+      color: var(--ink);
+    }
+    .actions {
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 30px;
+      font-size: 16px;
+    }
+    .button {
+      background: var(--green);
+      color: white;
+      padding: 13px 20px;
+      border-radius: 7px;
+    }
+    .button:hover {
+      background: var(--ink);
+    }
+    .chart {
+      background: var(--ink);
+      color: white;
+      border-radius: 18px;
+      padding: clamp(20px, 2.6vw, 38px);
+    }
+    .charthead {
+      color: #e5f4e9;
+      border-bottom: 1px solid #456159;
+      padding-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .charthead span {
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .pair {
+      gap: 9%;
+      margin: 24px 0 20px;
+    }
+    .pair b {
+      font-size: clamp(30px, 3vw, 42px);
+      line-height: 1.2;
+      letter-spacing: -0.05em;
+      display: block;
+    }
+    .pair small {
+      color: #d5e7db;
+    }
+    .matrix {
+      display: grid;
+      grid-template-columns: repeat(20, 1fr);
+      gap: clamp(2px, 0.24vw, 4px);
+      margin-top: 16px;
+    }
+    .matrix i,
+    .legend i {
+      background: var(--lime);
+      border-radius: 1px;
+      height: clamp(4px, 0.45vw, 7px);
+    }
+    .matrix i.rejected,
+    .legend .rejected {
+      background: var(--orange);
+      border-radius: 99px;
+    }
+    .legend {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      font-size: 13px;
+    }
+    .legend i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 6px;
+    }
+    section {
+      padding: clamp(40px, 5vw, 72px) 0;
+      border-top: 1px solid var(--rule);
+    }
+    .split {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    }
+    table,
+    dl {
+      font-variant-numeric: tabular-nums;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 16px;
+      text-align: right;
+    }
+    caption {
+      text-align: left;
+      padding-bottom: 14px;
+    }
+    th,
+    td,
+    dt,
+    dd {
+      border-bottom: 1px solid var(--rule);
+      padding: 11px 0;
+    }
+    th:first-child {
+      text-align: left;
+    }
+    td,
+    th:not(:first-child) {
+      padding-left: 12px;
+    }
+    tbody th {
+      font-weight: 500;
+    }
+    .timeline,
+    .flow,
+    article {
+      background: #edf3eb;
+      border-radius: 12px;
+      padding: clamp(18px, 2vw, 30px);
+    }
+    .timeline {
+      margin-bottom: 26px;
+    }
+    .timeline svg {
+      display: block;
+      width: 100%;
+      height: 90px;
+    }
+    .timeline div {
+      display: grid;
+      grid-template-columns: 1fr 1fr 2fr;
+      text-align: center;
+      font: 14px/1.5 var(--mono);
+    }
+    .flow {
+      display: grid;
+      gap: 12px;
+      text-align: center;
+      align-content: center;
+    }
+    .flow div {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+    .flow b {
+      padding: 10px 0;
+      background: white;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      font-size: 16px;
+    }
+    .flow small {
+      color: var(--green);
+    }
+    pre {
+      background: var(--ink);
+      color: var(--lime);
+      padding: 22px;
+      border-radius: 10px;
+      line-height: 1.9;
+      overflow: auto;
+    }
+    code {
+      overflow-wrap: anywhere;
+    }
+    details {
+      margin-top: 18px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+      color: var(--green);
+    }
+    details p {
+      margin: 12px 0;
     }
     select {
       font: inherit;
       padding: 8px;
       border-radius: 6px;
-      margin: 0 0 24px;
+      background: white;
+      color: var(--ink);
+      margin: 22px 8px;
     }
-    strong {
-      color: #85c5ff;
+    #runs {
+      gap: 22px;
+      margin-bottom: 22px;
     }
-    b {
+    article {
+      overflow-wrap: anywhere;
+    }
+    article h3 {
+      margin-top: 10px;
+    }
+    article b {
       display: block;
-      color: #86d99a;
-      font-size: 42px;
+      font-size: 34px;
     }
-    figure {
-      display: flex;
-      height: 88px;
-      align-items: end;
-      gap: 1px;
+    article p {
+      font-size: 15px;
       margin: 12px 0;
-      background: repeating-linear-gradient(
-        #303948 0 1px,
-        transparent 1px 22px
-      );
     }
-    i {
+    article figure {
+      margin: 15px 0;
+      display: flex;
+      height: 78px;
+      align-items: end;
+      gap: 2px;
+    }
+    article i {
       flex: 1;
-      background: #73bbfb;
+      background: var(--green);
+    }
+    dl {
+      display: grid;
+      grid-template-columns: 1fr auto;
+    }
+    dd {
+      text-align: right;
+      font-weight: 650;
+      margin: 0;
+    }
+    footer {
+      padding: 26px 0;
+      border-top: 1px solid var(--rule);
+      flex-wrap: wrap;
+    }
+    @media (max-width: 850px) {
+      .hero,
+      .split,
+      #runs {
+        grid-template-columns: 1fr;
+      }
+      .hero h1 {
+        max-width: 17ch;
+      }
+      nav,
+      nav div {
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+      .matrix i {
+        height: clamp(4px, 1vw, 8px);
+      }
+      .chart {
+        max-width: 600px;
+        width: 100%;
+      }
+    }
+    @media (max-width: 520px) {
+      nav div {
+        width: 100%;
+        justify-content: space-between;
+        font-size: 14px;
+        gap: 6px;
+      }
+      body {
+        font-size: 16px;
+      }
+      table,
+      .timeline div,
+      .flow small,
+      .pair small,
+      .charthead,
+      .kicker,
+      caption {
+        font-size: 13px;
+      }
+      .pair {
+        gap: 6%;
+      }
+      .flow div {
+        gap: 4px;
+      }
+      .flow b {
+        font-size: 14px;
+      }
+      .actions {
+        gap: 14px;
+        font-size: 15px;
+      }
     }
   </style>
-  <main>
-    <header>
-      <strong>ROLNOPOL / k6</strong>
-      <h1>Performance reports</h1>
-      <p>
-        HTTP rates include setup. The p95 covers all HTTP requests in a run.
-      </p>
-    </header>
-    <label
-      >Workload
-      <select>
-        <option value="">All workloads</option>
-        <option value="browsing">Closed browsing</option>
-        <option value="arrival">Open arrival rate</option>
-      </select></label
+  <nav id="top" aria-label="Main">
+    <a class="brand" href="#top"
+      ><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="9" fill="#00694d" />
+        <path
+          d="M5 22h7l3-12 5 17 4-13 2 8h5"
+          stroke="#bbef87"
+          fill="none"
+          stroke-width="2.7"
+          stroke-linejoin="round"
+        /></svg
+      >Rolnopol</a
     >
-    <section></section>
-    <p>
-      Compare runs with the same workload and environment. These short tests
-      verify the workload and telemetry.
-    </p>
+    <div>
+      <a href="#diagnosis">Case study</a><a href="#reproduce">Reproduce</a
+      ><a href="#reports">k6 reports</a
+      ><a href="https://github.com/DominiKrzywon/rolnopol-performance-tests"
+        >GitHub ↗</a
+      >
+    </div>
+  </nav>
+  <main>
+    <header class="hero">
+      <div>
+        <div class="kicker">Performance engineering / k6</div>
+        <h1>Why did 280 reads fail in one minute?</h1>
+        <p>
+          Eight virtual users hit Rolnopol’s per-IP rate limit. Raising only
+          that limit took successful reads from
+          <strong>200 to 480</strong> under the same spike.
+        </p>
+        <div class="actions">
+          <a class="button" href="#diagnosis">Explore the evidence ↓</a
+          ><a href="#reports">Browse reports</a>
+        </div>
+      </div>
+      <div class="chart">
+        <div class="charthead">Peak minute <span>1 mark = 1 read</span></div>
+        <div class="pair">
+          <div>
+            <small>Default limit</small><b>41.7%</b><small>200 of 480 OK</small>
+            <div class="matrix" aria-hidden="true"></div>
+          </div>
+          <div>
+            <small>Raised limit</small><b>100%</b><small>480 of 480 OK</small>
+            <div class="matrix" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i></i>HTTP 200 · OK</span
+          ><span><i class="rejected"></i>HTTP 429 · Limited</span>
+        </div>
+      </div>
+    </header>
+    <section class="split" id="diagnosis">
+      <div>
+        <div class="kicker">01 / Controlled experiment</div>
+        <h2>Same spike, one change</h2>
+        <p>
+          Did the application run out of resources, or was it turning requests
+          away by design? I repeated the spike on a fresh instance, raising the
+          allowance from
+          <strong>100 to 300 requests per IP every 30 seconds</strong>.
+        </p>
+        <p>
+          All eight virtual users (VUs) shared one IP. Each signed in once, then
+          read a profile, marketplace offers and a financial account before
+          pausing three seconds.
+        </p>
+        <p>
+          Each run completed 282 iterations. That’s 846 reads plus eight
+          registrations and eight logins, or
+          <strong>862 HTTP requests</strong> across the full run.
+        </p>
+      </div>
+      <div>
+        <div
+          class="timeline"
+          role="img"
+          aria-label="Two VUs for 60 seconds, ramp up in one second, eight for 60, ramp down in one second and two for 120."
+        >
+          <div><span>2 VUs</span><strong>8 VUs</strong><span>2 VUs</span></div>
+          <svg
+            viewBox="0 0 484 90"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path fill="#d2e7d8" d="M0 64H120L122 12H242L244 64H484V84H0Z" />
+            <path
+              d="M0 64H120L122 12H242L244 64H484"
+              fill="none"
+              stroke="#00694d"
+              stroke-width="3"
+            />
+          </svg>
+          <div><span>60 s</span><strong>60 s</strong><span>120 s</span></div>
+        </div>
+        <table id="peak">
+          <caption>
+            60-second peak · 8 VUs
+          </caption>
+          <thead>
+            <tr>
+              <th>Measure</th>
+              <th>Default</th>
+              <th>Raised</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Reads attempted</th>
+              <td>480</td>
+              <td>480</td>
+            </tr>
+            <tr>
+              <th>HTTP 200</th>
+              <td>200</td>
+              <td>480</td>
+            </tr>
+            <tr>
+              <th>HTTP 429</th>
+              <td>280</td>
+              <td>0</td>
+            </tr>
+            <tr>
+              <th>Accepted reads/s</th>
+              <td>3.33</td>
+              <td>8.00</td>
+            </tr>
+            <tr>
+              <th>HTTP 200 p95</th>
+              <td>10.37 ms</td>
+              <td>8.19 ms</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="split">
+      <div>
+        <div class="kicker">02 / Diagnosis</div>
+        <h2>Fast failures hide lost work</h2>
+        <p>
+          Every rejected read failed two checks, one for status and one for the
+          business result. That explains all <strong>560 failed checks</strong>.
+          Neither run returned a 5xx response.
+        </p>
+        <p>
+          The default spike’s 429 responses had a p95 of 5.40 ms. Mixing those
+          fast rejections with successful reads can make latency look better
+          while customers get fewer results.
+        </p>
+        <p>
+          The raised limit removed the rejections. Eight successful reads per
+          second is what this test achieved. The maximum remains unknown.
+        </p>
+      </div>
+      <div>
+        <h3>How long did recovery take?</h3>
+        <p>
+          After the load dropped, all 240 reads succeeded in each run. The first
+          qualifying 30-second window started 12 seconds into recovery with the
+          default limit and immediately with the raised limit.
+        </p>
+        <p>
+          Only <strong>27 of 91</strong> rolling windows qualified at the
+          default limit, compared with 91 of 91 at the raised limit. A single
+          passing window can miss later slowdowns.
+        </p>
+        <details>
+          <summary>Recovery rules and limitations</summary>
+          <p>
+            Each window required two active VUs, successful reads, no failed
+            checks, at least 90% of baseline throughput and a successful-read
+            p95 no higher than 120% of baseline. Windows advanced by one second.
+          </p>
+          <p>
+            The runs started with different p95 values. One pair cannot
+            establish a latency improvement. With closed-loop pacing, slow
+            responses reduce attempted load. Distributing clients across IPs may
+            change rejection rates.
+          </p>
+        </details>
+      </div>
+    </section>
+    <section class="split">
+      <div>
+        <div class="kicker">03 / Instrumentation</div>
+        <h2>Following the requests</h2>
+        <p>
+          Prometheus and k6 agreed on the request count in each run. Docker
+          samples showed no sign of saturation during the peak. Two-second
+          sampling can miss short bursts and excludes host monitoring overhead.
+        </p>
+        <details>
+          <summary>Environment and original evidence</summary>
+          <p>
+            25 Dec 2026 · Local Linux containers on Windows · 12 shared CPUs,
+            16,700,420,096 bytes RAM · Docker 29.10.2 · Compose 5.8.1 · Node
+            26.14.0 · k6 2.4.0 · Prometheus 3.5.1 · Grafana 12.3.1.
+          </p>
+          <p>
+            Rolnopol 1.128.0 (224c68d). Tests bdadd71 with local Stage 8
+            changes. Runs <code>spike-1798197334735</code> and
+            <code>capacity-1798197613354</code>.
+          </p>
+        </details>
+        <p class="actions">
+          <a
+            href="https://github.com/DominiKrzywon/rolnopol-performance-tests/blob/main/docs/reports/stress-and-spike.md"
+            >Read the original experiment ↗</a
+          >
+        </p>
+      </div>
+      <div>
+        <div class="flow" aria-label="Request and telemetry paths">
+          <div><b>k6</b><small>HTTP →</small><b>Rolnopol</b></div>
+          <div><b>k6</b><small>write →</small><b>Prometheus</b></div>
+          <div>
+            <b>Docker stats</b><small>scraped by →</small><b>Prometheus</b>
+          </div>
+          <div><b>Grafana</b><small>queries →</small><b>Prometheus</b></div>
+        </div>
+        <table>
+          <caption>
+            Peak samples · CPU as % of one core
+          </caption>
+          <thead>
+            <tr>
+              <th>Maximum</th>
+              <th>Default</th>
+              <th>Raised</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>App CPU</th>
+              <td>14.60%</td>
+              <td>15.65%</td>
+            </tr>
+            <tr>
+              <th>k6 CPU</th>
+              <td>7.07%</td>
+              <td>7.63%</td>
+            </tr>
+            <tr>
+              <th>App memory</th>
+              <td>55.41 MiB</td>
+              <td>52.41 MiB</td>
+            </tr>
+            <tr>
+              <th>k6 memory</th>
+              <td>24.88 MiB</td>
+              <td>26.04 MiB</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="split" id="reproduce">
+      <div>
+        <div class="kicker">04 / Reproduction</div>
+        <h2>Repeat the comparison</h2>
+        <p>
+          Follow the
+          <a
+            href="https://github.com/DominiKrzywon/rolnopol-performance-tests#run-a-smoke-test"
+            >local setup</a
+          >
+          first. Use dedicated local containers only. Run one profile at a time
+          and inspect the first result before changing the limit. Each schedule
+          takes 4 minutes 2 seconds plus setup and cleanup.
+        </p>
+        <p>
+          Compare counts and status codes first. The historical numbers describe
+          this pair of runs. A new revision or machine may give different
+          results.
+        </p>
+      </div>
+      <div>
+        <pre><code>npm run monitoring:up
+npm run test:spike
+npm run test:capacity
+npm run monitoring:down</code></pre>
+        <p>
+          Check <code>phases.json</code> under
+          <code>results/monitor/&lt;testid&gt;/</code>. Keep raw samples local.
+          Stop monitoring even if a run fails.
+        </p>
+        <p>
+          <a
+            href="https://github.com/DominiKrzywon/rolnopol-performance-tests/blob/main/docs/RUNNING.md"
+            >Run guide</a
+          >
+          ·
+          <a
+            href="https://github.com/DominiKrzywon/rolnopol-performance-tests/blob/main/docs/TEST_PLAN.md#bounded-stress-and-spike"
+            >Measurement rules</a
+          >
+        </p>
+      </div>
+    </section>
+    <section id="reports">
+      <div class="kicker">05 / Independent runs</div>
+      <h2>Interactive k6 reports</h2>
+      <p>
+        These one-minute browsing runs are separate from the local spike
+        comparison. Rates include setup. The p95 covers every HTTP request in a
+        run.
+      </p>
+      <label
+        >Workload
+        <select>
+          <option value="">All workloads</option>
+          <option value="browsing">Closed browsing</option>
+          <option value="arrival">Open arrival rate</option>
+        </select></label
+      >
+      <div id="runs" aria-live="polite"></div>
+      <p>
+        Compare runs with the same workload and environment. These short tests
+        verify the workload and telemetry.
+      </p>
+    </section>
+    <section>
+      <div class="kicker">Further reading</div>
+      <h2>More experiments</h2>
+      <p>
+        <a
+          href="https://github.com/DominiKrzywon/rolnopol-performance-tests/blob/main/docs/reports/write-scaling.md"
+          >Does adding buyers increase sales throughput?</a
+        >
+      </p>
+      <p>
+        <a
+          href="https://github.com/DominiKrzywon/rolnopol-performance-tests/blob/main/docs/reports/stateful-workflows.md"
+          >How does transaction history affect transfers?</a
+        >
+      </p>
+      <p>
+        <a
+          href="https://github.com/DominiKrzywon/rolnopol-performance-tests/blob/main/docs/reports/baselines.md"
+          >When is a latency change worth investigating?</a
+        >
+      </p>
+    </section>
   </main>
+  <footer>
+    <strong>Rolnopol / Performance engineering</strong
+    ><a href="#top">Back to top ↑</a>
+  </footer>
   <script>
+    const peakRows = document.querySelectorAll('#peak tbody tr');
+    document.querySelectorAll('.matrix').forEach((grid, index) => {
+      const attempted = Number(peakRows[0].cells[index + 1].textContent);
+      const accepted = Number(peakRows[1].cells[index + 1].textContent);
+      for (let i = 0; i < attempted; i++) {
+        const mark = document.createElement('i');
+        if (i >= accepted) mark.className = 'rejected';
+        grid.append(mark);
+      }
+    });
     const runs = /*RUNS*/ [];
-    const section = document.querySelector('section');
+    const section = document.querySelector('#runs');
     const select = document.querySelector('select');
     function render() {
       section.replaceChildren();
@@ -143,7 +807,7 @@
         }
         add('small', run.date + ' UTC');
         const closed = run.profile === 'browsing';
-        add('h2', closed ? 'Closed browsing' : 'Open arrival rate');
+        add('h3', closed ? 'Closed browsing' : 'Open arrival rate');
         add(
           'strong',
           closed
@@ -187,6 +851,8 @@
         add('a', 'Open k6 report →').href =
           './runs/' + encodeURIComponent(run.id) + '/report.html';
       }
+      if (!section.childElementCount)
+        section.textContent = 'No reports for this selection.';
     }
     select.onchange = render;
     render();
