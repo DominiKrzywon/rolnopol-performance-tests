@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at [Stage 13.5 — Verify and publish](STAGE_13.md#135--verify-and-publish).** Local verification passed. Check the hosted deployment.
+**Stage 13 complete.** The [portfolio](https://dominikrzywon.github.io/rolnopol-performance-tests/) is live. Stage 14 is optional and has not started.
 
 On 2026-12-27 the public Pages index linked [attempt 1](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-1/report.html) and [attempt 3](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-3/report.html). Both returned HTTP 200. Both used browsing on b031ff9 with cloud export enabled. The newer diagnostic code still needs a fresh opted-in export.
 
@@ -14,9 +14,9 @@ Regenerated the current cloud dashboards locally (22 load panels and seven press
 
 ## Current checkpoint
 
-### Stage 13 — Portfolio
+### Stage 13 — Portfolio published on 2026-12-28
 
-See [implementation and verification](STAGE_13.md#verification-record). The two retained browsing reports are independent of the local spike comparison.
+Deployment [52380011468](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/52380011468) published e8c0e2a. See [implementation and verification](STAGE_13.md#verification-record). The two retained browsing reports are independent of the local spike comparison.
 
 ### Pre-portfolio code review — 2026-12-28
 

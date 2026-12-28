@@ -1,6 +1,6 @@
 # Stage 13 — Performance engineering portfolio
 
-**Status** — Implemented locally after ea22af8. Hosted verification pending.
+**Status** — Complete. [Open the published portfolio](https://dominikrzywon.github.io/rolnopol-performance-tests/).
 
 A reviewer should be able to open GitHub Pages without Docker, understand
 why reads failed during the spike, inspect the evidence and find the
@@ -100,7 +100,7 @@ inputs. Rebuilding requires no new load, cloud credentials or raw archives.
    to publish, deploy from main and verify the live index and both existing
    report URLs. Record the deployment revision, URL and checks in the roadmap.
 4. If publication fails, redeploy the last verified static archive.
-   Keep the hosted check pending until confirmed.
+   Record the hosted check after confirming the public URLs.
 
 **Stage complete when** the public walkthrough and historical reports are
 verified, the evidence is traceable and the reproduction guide is usable.
@@ -129,3 +129,15 @@ diagnostics, new baselines, heavy reruns and Stage 14 are outside this scope.
   internal anchors, 960 chart marks and both interactive reports. No
   additional load was generated for the case study. See the
   [preview and recovery instructions](RUNNING.md#github-pages-reports).
+
+### Published on 2026-12-28
+
+[Deployment 52380011468](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/52380011468)
+published e8c0e2a from main using retained history dc51b6c. The public
+index and both reports returned HTTP 200. Chrome rendered the live page at
+all five widths and opened both k6 dashboards. The downloaded HTML for
+[attempt 1](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-1/report.html)
+and [attempt 3](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-3/report.html)
+matched the original Git blobs byte for byte. The deployment did not
+require a new load run. TypeScript, ESLint, Prettier and all 35 Node
+tests passed locally.
