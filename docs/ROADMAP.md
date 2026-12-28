@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Resume at Stage 12.5 — Threshold review.** Review the local advisory rule and remaining hosted evidence before closing Stage 12.
+**Resume at Stage 13 — Portfolio.** Build the case study around the verified local measurements and their limitations.
 
 On 2026-12-27 the public Pages index linked [attempt 1](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-1/report.html) and [attempt 3](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-3/report.html). Both returned HTTP 200. Both used browsing on b031ff9 with cloud export enabled. The newer diagnostic code still needs a fresh opted-in export.
 
@@ -13,6 +13,12 @@ Regenerated the current cloud dashboards locally (22 load panels and seven press
 3. Use the [case catalog](TEST_CASES.md) for scenario IDs, [test plan](TEST_PLAN.md) for verification, [coding standards](CODING_STANDARDS.md) for structure and [skills catalog](AGENT_SKILLS.md) for task-specific guidance.
 
 ## Current checkpoint
+
+### Stage 12.5 — Local threshold review complete
+
+The [review](reports/baselines.md#threshold-decision) keeps both streams
+advisory. CI checks the published calculations. Hosted repeatability,
+failure uploads after the workflow update and a real slowdown remain open.
 
 ### Stage 12.4 — Local holdouts verified
 

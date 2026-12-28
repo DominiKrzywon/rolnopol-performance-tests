@@ -147,6 +147,10 @@ and reviewed parameters in a small versioned JSON file under `docs/reports/`.
 
 ## 12.5 — Review and close
 
+Local review complete. The [decision](reports/baselines.md#threshold-decision)
+keeps latency advisory. CI verifies the calculations and report consistency.
+Hosted failure evidence and repeated measurements remain follow-ups.
+
 Keep smoke and PR checks focused on correctness. Recommend advisory use,
 more measurement or a scoped budget per runner and stream. A warning on
 unchanged validation runs triggers investigation and fresh validation after

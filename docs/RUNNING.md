@@ -317,6 +317,14 @@ The summary counts only evaluated runs. A null minimum disables warnings
 for that stream. Keep each reviewed rule paired with its reference and
 use new holdouts after any tuning.
 
+### Reviewing a warning
+
+Check session order, telemetry gaps, resource peaks and offer size.
+Repeat the unchanged control on a fresh instance before investigating
+an application change. Preserve the original archive. For a failed hosted
+job inspect `outcome.txt`, then the log for the first failed step.
+An outcome file alone provides no latency evidence.
+
 ## Mixed workload pilot
 
 Start local monitoring and run one condition at a time. Each command creates

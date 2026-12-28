@@ -1,5 +1,14 @@
 # Performance test plan
 
+## Stage 12.5 review
+
+Run `node --test infrastructure/*.test.mjs` to check the published policy,
+distinct holdout IDs, deltas and warning totals. Replay the three original
+archives using the [offline command](RUNNING.md#offline-latency-comparison)
+and compare parsed JSON with `docs/reports/baseline-validation.json`.
+On a hosted failure check that `outcome.txt` identifies the failed step
+and skipped workload. Keep failures outside warning-rate denominators.
+
 ## Scope and environment
 
 Verify that the REST v1 health and authenticated browsing flows work under a

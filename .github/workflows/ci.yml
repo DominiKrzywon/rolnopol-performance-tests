@@ -23,6 +23,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
+      - run: node --test infrastructure/*.test.mjs
 
   smoke:
     needs: quality

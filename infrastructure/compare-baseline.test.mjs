@@ -1,9 +1,54 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { change, compare, loadReference } from './compare-baseline.mjs';
+import {
+  change,
+  compare,
+  loadReference,
+  summarizeComparisons,
+} from './compare-baseline.mjs';
+import validation from '../docs/reports/baseline-validation.json' with { type: 'json' };
 
 const { reference, policy } = loadReference();
 const limits = policy.minimumMs;
+test('published holdouts reproduce the reviewed rule and totals', () => {
+  assert.deepEqual(validation.policy, policy);
+  assert.equal(validation.runs.length, 3);
+  for (const key of ['run', 'artifacts']) {
+    const all = [...reference.runs, ...validation.runs];
+    assert.equal(new Set(all.map((r) => r[key])).size, all.length);
+  }
+  for (const row of validation.runs) {
+    const input = candidate();
+    Object.assign(input, {
+      run: row.run,
+      session: row.session,
+      order: row.order,
+    });
+    input.result.artifacts = row.artifacts;
+    for (const name of ['profile', 'offers'])
+      input.result.streams[name].p95Ms = row[name].p95Ms;
+    assert.deepEqual(compare(reference, input, limits), row);
+  }
+  assert.deepEqual(summarizeComparisons(validation.runs), validation.summary);
+});
+
+test('two stream warnings count once per run and exclude unevaluated evidence', () => {
+  const record = candidate();
+  for (const stream of Object.values(record.result.streams)) stream.p95Ms += 10;
+  assert.deepEqual(
+    summarizeComparisons([
+      compare(reference, record, limits),
+      { status: 'invalid' },
+      { status: 'incomparable' },
+      { status: 'observed' },
+    ]),
+    {
+      evaluated: 1,
+      warnedRuns: 1,
+      warningsByStream: { profile: 1, offers: 1 },
+    },
+  );
+});
 function candidate() {
   return {
     run: 'synthetic',

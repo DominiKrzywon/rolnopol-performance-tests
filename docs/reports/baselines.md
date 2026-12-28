@@ -1,8 +1,8 @@
-# Stage 12.3 — Local full C repeatability
+# Stage 12 — Full C repeatability and threshold review
 
 The profile p95 was more stable than the offers p95 across five runs of
 the same build. The slowest offers p95 was 10.55 ms, about 50% above the
-median. Keep latency checks advisory until independent validation.
+median. Both latency checks remain advisory after validation.
 
 ## Measurements
 
@@ -111,3 +111,24 @@ verification. The runner used an Intel Xeon 6975P-C and Docker 28.0.4.
 The test revision and environment differed from the local reference,
 including three application layers. The comparator returned incomparable.
 One observation cannot estimate hosted dispersion.
+
+## Threshold decision
+
+Keep the local full C warnings at 7.232815 ms for profile and 8.181389 ms
+for offers. All six holdout p95 values were below the reference medians.
+The three runs therefore exercised the faster side of the distribution.
+The slowest unchanged reference exceeded the offers limit by 2.371 ms.
+This in-sample observation illustrates why a single warning deserves a
+repeat measurement. The independent validation count remains 0 of 3.
+
+CI checks the saved policy, calculations and counts. Keep both latency
+limits out of merge criteria. Before changing that decision, collect
+independent measurements across days and verify sensitivity to a known
+application change. Keep the GitHub pilot exploratory until compatible
+repeats establish its own spread.
+
+The [failed mount probe](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/52146914801/job/161248604054)
+preceded report creation. The original upload found no files. The artifact
+API returned 404 during review. A subsequent successful archive verified
+offline. The updated workflow writes step outcomes even after a failed
+probe. Verification of that failure upload on GitHub remains pending.

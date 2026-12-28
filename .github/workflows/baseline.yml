@@ -32,6 +32,7 @@ jobs:
           path: results/app
           persist-credentials: false
       - name: Record environment before checking mounts
+        id: environment
         run: |
           mkdir -p results/monitor results/telemetry
           {
@@ -43,6 +44,7 @@ jobs:
             node --version
           } | tee results/environment.txt
       - name: Verify shared report directory writes
+        id: mounts
         shell: bash
         run: |
           # New run directories inherit the k6 group while the runner keeps ownership.
@@ -56,13 +58,16 @@ jobs:
             2>&1 | tee -a results/environment.txt
           grep -qx ok results/monitor/probe/proof
       - name: Start local monitoring
+        id: monitoring
         run: npm run monitoring:up
       - name: Run one isolated reference
+        id: workload
         timeout-minutes: 18
         run: |
           umask 0002
           npm run test:soak -- full-c
       - name: Verify the single archive
+        id: verify
         run: |
           dirs=(results/monitor/soak-mixed-full-c-default-*)
           test "${#dirs[@]}" -eq 1
@@ -71,11 +76,27 @@ jobs:
           node -e "if (require('./'+process.argv[1]+'/manifest.json').status !== 'valid') process.exit(1)" "${dirs[0]}"
         shell: bash
       - name: Remove monitoring and check workload cleanup
+        id: cleanup
         if: always()
         run: |
           docker compose -f compose.monitoring.yaml down --volumes
           test -z "$(docker ps -aq --filter name=rolnopol-smoke-)"
           test -z "$(docker network ls -q --filter name=rolnopol-smoke-)"
+      - name: Record reference job outcome
+        if: always()
+        env:
+          OUTCOME: ${{ job.status }}
+          PREPARATION: environment=${{ steps.environment.outcome }} mounts=${{ steps.mounts.outcome }} monitoring=${{ steps.monitoring.outcome }}
+          EXECUTION: workload=${{ steps.workload.outcome }} verify=${{ steps.verify.outcome }} cleanup=${{ steps.cleanup.outcome }}
+        run: |
+          mkdir -p results
+          {
+            echo "Run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+            echo "Revision $GITHUB_SHA"
+            echo "Status before upload $OUTCOME"
+            echo "$PREPARATION"
+            echo "$EXECUTION"
+          } | tee results/outcome.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -83,6 +104,7 @@ jobs:
           retention-days: 14
           if-no-files-found: error
           path: |
+            results/outcome.txt
             results/environment.txt
             results/monitor/soak-mixed-full-c-default-*/*.json
             results/monitor/soak-mixed-full-c-default-*/samples.jsonl

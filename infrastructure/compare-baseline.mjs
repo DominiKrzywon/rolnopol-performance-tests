@@ -108,6 +108,22 @@ export function loadReference() {
   return { reference, policy };
 }
 
+export function summarizeComparisons(runs) {
+  const evaluated = runs.filter(
+    (r) => r.status === 'warning' || r.status === 'pass',
+  );
+  return {
+    evaluated: evaluated.length,
+    warnedRuns: evaluated.filter((r) => r.status === 'warning').length,
+    warningsByStream: Object.fromEntries(
+      streams.map((name) => [
+        name,
+        evaluated.filter((r) => r[name].warning).length,
+      ]),
+    ),
+  };
+}
+
 if (import.meta.main) {
   const dirs = process.argv.slice(2);
   if (!dirs.length)
@@ -132,18 +148,6 @@ if (import.meta.main) {
   });
   if (runs.some((r) => ['invalid', 'incomparable'].includes(r.status)))
     process.exitCode = 1;
-  const evaluated = runs.filter(
-    (r) => r.status === 'warning' || r.status === 'pass',
-  );
-  const summary = {
-    evaluated: evaluated.length,
-    warnedRuns: evaluated.filter((r) => r.status === 'warning').length,
-    warningsByStream: Object.fromEntries(
-      streams.map((name) => [
-        name,
-        evaluated.filter((r) => r[name].warning).length,
-      ]),
-    ),
-  };
+  const summary = summarizeComparisons(runs);
   console.log(JSON.stringify({ policy, summary, runs }, null, 2));
 }

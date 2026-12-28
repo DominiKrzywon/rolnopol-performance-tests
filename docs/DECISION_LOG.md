@@ -1,5 +1,12 @@
 # Project decisions
 
+## Keep full C latency warnings advisory
+
+Use the [reviewed limits](reports/baselines.md#threshold-decision) only
+for matching local evidence. Require deterministic infrastructure tests in
+CI. A warning calls for investigation. Review the reference, rule and new
+holdouts together before changing any limit.
+
 ## Compare the application filesystem alongside the pinned workload
 
 The local full C series used cached build layers, yet consecutive builds
