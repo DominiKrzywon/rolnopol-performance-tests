@@ -1,16 +1,16 @@
 import { check, group, sleep } from 'k6';
 import exec from 'k6/execution';
 import { Gauge, Trend } from 'k6/metrics';
+import { registerAccounts, requireSignIn } from '../journeys/auth.ts';
 import { transferFunds } from '../api/financial.api.ts';
 import { buyOffer } from '../api/marketplace.api.ts';
 import {
-  registerAccounts,
   readProfile,
   readFinancialAccount,
   readMarketplaceOffers,
   readTransactionHistory,
 } from '../journeys/browsing.ts';
-import { signIn, fundUser, readAccount } from '../journeys/financial.ts';
+import { fundUser, readAccount } from '../journeys/financial.ts';
 import {
   prepareOffers,
   price,
@@ -36,28 +36,21 @@ const offerCount = new Trend('mixed_offer_count');
 const offerLength = new Trend('mixed_offer_body_chars');
 const budget = price * purchases;
 const windowMs = new Trend('mixed_window_epoch_ms');
-type Account = ReturnType<typeof registerAccounts>[number];
-
-function login(account: Account) {
-  const token = signIn(account);
-  if (!token) throw new Error('Mixed workload login failed');
-  return token;
-}
 
 export function setup() {
   const [sender, recipient, buyer, seller, ...readers] = registerAccounts(
     readerCount + 4,
   );
-  const from = login(sender),
-    to = login(recipient),
-    customer = login(buyer),
-    owner = login(seller);
-  if (!fundUser(from, transfers) || !fundUser(customer, budget))
+  const senderToken = requireSignIn(sender);
+  const recipientToken = requireSignIn(recipient);
+  const buyerToken = requireSignIn(buyer);
+  const sellerToken = requireSignIn(seller);
+  if (!fundUser(senderToken, transfers) || !fundUser(buyerToken, budget))
     throw new Error('Funding failed');
-  const recipientId = readAccount(to, 0, 'recipient');
-  const buyerId = readAccount(customer, budget, 'buyer');
-  const senderId = readAccount(from, transfers, 'sender');
-  const sellerId = readAccount(owner, 0, 'seller');
+  const recipientId = readAccount(recipientToken, 0, 'recipient');
+  const buyerId = readAccount(buyerToken, budget, 'buyer');
+  const senderId = readAccount(senderToken, transfers, 'sender');
+  const sellerId = readAccount(sellerToken, 0, 'seller');
   if (
     !recipientId ||
     !buyerId ||
@@ -66,7 +59,7 @@ export function setup() {
     new Set([senderId, recipientId, buyerId, sellerId]).size !== 4
   )
     throw new Error('Invalid participants');
-  const offers = prepareOffers(owner, 0, purchases);
+  const offers = prepareOffers(sellerToken, 0, purchases);
   if (
     new Set(offers.map((o) => o.offerId)).size !== purchases ||
     new Set(offers.map((o) => o.fieldId)).size !== purchases
@@ -91,7 +84,7 @@ let readerToken: string | undefined;
 let writerToken: string | undefined;
 
 export function warmup(data: Data) {
-  readerToken = login(data.readers[__VU - 1]);
+  readerToken = requireSignIn(data.readers[__VU - 1]);
 }
 
 export default function (data: Data) {
@@ -109,7 +102,7 @@ export default function (data: Data) {
       ? data.buyer
       : data.readers[__VU - 1];
   const writer = senderSlot || buyerSlot;
-  if (writer && !writerToken) writerToken = login(account);
+  if (writer && !writerToken) writerToken = requireSignIn(account);
   const session = writer ? writerToken : readerToken;
   if (!session) throw new Error('Missing warmed session');
   windowMs.add(Date.now());
@@ -162,10 +155,14 @@ export function teardown(data: Data) {
   if (!data) return;
   const sold = variant === 'b';
   group('Verify settled mixed workload', () => {
-    const buyer = login(data.buyer),
-      seller = login(data.seller);
-    readAccount(login(data.sender), sold ? 0 : transfers, 'sender');
-    readAccount(login(data.recipient), sold ? transfers : 0, 'recipient');
+    const buyer = requireSignIn(data.buyer);
+    const seller = requireSignIn(data.seller);
+    readAccount(requireSignIn(data.sender), sold ? 0 : transfers, 'sender');
+    readAccount(
+      requireSignIn(data.recipient),
+      sold ? transfers : 0,
+      'recipient',
+    );
     readAccount(buyer, sold ? 0 : budget, 'buyer');
     readAccount(seller, sold ? budget : 0, 'seller');
     verifyFields(buyer, data.offers, sold);

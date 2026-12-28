@@ -7,7 +7,7 @@ export function checkCounts(before, after, fresh, users) {
   log('After recreation:', fresh);
 
   assert.equal(after, before + users, 'Registration count mismatch');
-  assert.equal(after, fresh + users, 'User count was not reset');
+  assert.equal(fresh, before, 'User count was not reset');
 
-  log('Registration count passed. Reset still needs manual verification.');
+  log('Registration and reset counts passed.');
 }

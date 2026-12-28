@@ -1,8 +1,5 @@
-import {
-  browse,
-  readTransactionHistory,
-  registerAccounts,
-} from '../journeys/browsing.ts';
+import { registerAccounts } from '../journeys/auth.ts';
+import { browse, readTransactionHistory } from '../journeys/browsing.ts';
 import { jsonSummary } from '../support/summary.ts';
 import { users } from './options.ts';
 export { sessionOptions as options } from './options.ts';
@@ -18,6 +15,6 @@ export default function (accounts: ReturnType<typeof setup>) {
   readTransactionHistory(token);
 }
 
-export function handleSummary(data: unknown) {
+export function handleSummary(data: object) {
   return jsonSummary('session', data);
 }

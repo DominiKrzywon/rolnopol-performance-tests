@@ -1,6 +1,7 @@
 import { check, group, sleep } from 'k6';
 import type { Response } from 'k6/http';
 import { Counter, Trend } from 'k6/metrics';
+import { registerAccounts, requireSignIn } from '../journeys/auth.ts';
 import {
   price,
   prepareOffers,
@@ -9,8 +10,7 @@ import {
   type Offer,
 } from '../journeys/marketplace.ts';
 import { buyOffer, buyTogether } from '../api/marketplace.api.ts';
-import { registerAccounts } from '../journeys/browsing.ts';
-import { fundUser, readAccount, signIn } from '../journeys/financial.ts';
+import { fundUser, readAccount } from '../journeys/financial.ts';
 import { jsonField } from '../support/json.ts';
 import { jsonSummary } from '../support/summary.ts';
 import { profile, race, rounds, vus } from './purchase.options.ts';
@@ -21,13 +21,6 @@ const sales = new Counter('successful_purchases');
 const overlap = new Trend('purchase_overlap_lower_ms', true);
 const skew = new Trend('purchase_start_gap_upper_ms', true);
 const windowMs = new Trend('purchase_window_epoch_ms');
-type Account = ReturnType<typeof registerAccounts>[number];
-
-function login(account: Account) {
-  const token = signIn(account);
-  if (!token) throw new Error('Marketplace login failed');
-  return token;
-}
 
 export function setup() {
   const accounts = registerAccounts(race ? 3 : 2 * vus);
@@ -35,10 +28,10 @@ export function setup() {
     const seller = accounts[2 * index];
     const buyers = race ? accounts.slice(1) : [accounts[2 * index + 1]];
     for (const buyer of buyers) {
-      if (!fundUser(login(buyer), budget))
+      if (!fundUser(requireSignIn(buyer), budget))
         throw new Error('Buyer funding failed');
     }
-    const token = login(seller);
+    const token = requireSignIn(seller);
     const offers = prepareOffers(token, index, rounds);
     return { seller, buyers, offers };
   });
@@ -47,9 +40,9 @@ export function setup() {
 type Fixture = ReturnType<typeof setup>[number];
 
 function startSession(fixture: Fixture) {
-  const seller = login(fixture.seller);
+  const seller = requireSignIn(fixture.seller);
   const buyers = fixture.buyers.map((account) => {
-    const token = login(account);
+    const token = requireSignIn(account);
     const id = readAccount(token, budget, 'buyer');
     if (!id) throw new Error('Invalid buyer account');
     return { token, id };

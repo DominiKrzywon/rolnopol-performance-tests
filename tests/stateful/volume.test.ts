@@ -1,12 +1,12 @@
 import { check, group, sleep } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
+import { registerAccounts } from '../journeys/auth.ts';
 import {
   getFinancialAccount,
   getTransactionHistory,
   transferFunds,
 } from '../api/financial.api.ts';
-import { registerAccounts } from '../journeys/browsing.ts';
-import { readAccount, signIn } from '../journeys/financial.ts';
+import { readAccount, prepareTransferPair } from '../journeys/financial.ts';
 import { jsonField } from '../support/json.ts';
 import { jsonSummary } from '../support/summary.ts';
 import { historySize, rounds } from './volume.options.ts';
@@ -19,16 +19,6 @@ const pageLength = new Trend('history_body_chars');
 
 export function setup() {
   return registerAccounts(2);
-}
-
-function prepare(accounts: ReturnType<typeof setup>) {
-  const sender = signIn(accounts[0]);
-  const recipient = signIn(accounts[1]);
-  if (!sender || !recipient) return;
-  const senderId = readAccount(sender, rounds, 'sender');
-  const recipientId = readAccount(recipient, 0, 'recipient');
-  if (senderId && recipientId && senderId !== recipientId)
-    return { sender, recipient, recipientId };
 }
 
 function history(token: string, total: number) {
@@ -45,9 +35,10 @@ function history(token: string, total: number) {
   });
 }
 
-let session: ReturnType<typeof prepare>;
+let session: ReturnType<typeof prepareTransferPair>;
 export default function (accounts: ReturnType<typeof setup>) {
-  if (__ITER === 0) session = prepare(accounts);
+  if (__ITER === 0)
+    session = prepareTransferPair(accounts[0], accounts[1], rounds);
   if (!session) return;
   const { sender, recipient, recipientId } = session;
   if (__ITER === 0) windowMs.add(Date.now());
@@ -87,6 +78,6 @@ export default function (accounts: ReturnType<typeof setup>) {
   });
 }
 
-export function handleSummary(data: unknown) {
+export function handleSummary(data: object) {
   return jsonSummary(`volume-${historySize}`, data);
 }

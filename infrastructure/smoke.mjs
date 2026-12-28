@@ -9,64 +9,89 @@ import { startBaseline, finishBaseline } from './baseline.mjs';
 import { revision } from './app.mjs';
 import { validateCloud } from './cloud.mjs';
 
-const cloud = process.argv[2] === 'cloud';
-const volume = process.argv[2] === 'volume';
-const writes = volume || process.argv[2] === 'writes';
-const breakpoint = process.argv[2] === 'breakpoint';
+const [command, argument, size, persistence = 'default'] =
+  process.argv.slice(2);
+const cloud = command === 'cloud';
+const volume = command === 'volume';
+const writes = command === 'writes';
+const breakpoint = command === 'breakpoint';
+const soak = command === 'soak';
+const mixed = command === 'mixed' || soak;
+const usesSoakLimits = soak || breakpoint;
+const monitoredWrites = writes || volume || mixed || breakpoint;
+const monitored = monitoredWrites || cloud || command === 'monitor';
+const reset = command === 'reset';
+const transfer = command === 'transfer' || command === 'immediate';
+const purchase = command === 'purchase';
+const immediate =
+  command === 'immediate' || volume || (writes && persistence === 'immediate');
+const load = command === 'arrival' || command === 'load';
+const report = command === 'arrival' ? 'arrival' : 'browsing';
+
+function monitorProfile() {
+  if (breakpoint) return 'breakpoint';
+  if (mixed) return 'mixed';
+  if (volume) return 'volume';
+  return argument ?? 'browsing';
+}
+
+const profile = monitorProfile();
+const statefulProfile = writes ? size : (argument ?? 'smoke');
+const singleArgument = process.argv.length === 4;
 if (
   breakpoint &&
-  (process.argv.length !== 4 ||
-    !/^(pilot|[3456](-recovery)?)$/.test(process.argv[3]))
+  (!singleArgument || !/^(pilot|[3456](-recovery)?)$/.test(argument))
 )
   throw new Error('Choose pilot or 3 through 6 with optional -recovery');
-const soak = breakpoint || process.argv[2] === 'soak';
-const mixed = process.argv[2] === 'soak' || process.argv[2] === 'mixed';
-if (mixed && soak && !/^(full-|10m-|30m-)?[bc]$/.test(process.argv[3]))
+if (soak && (!singleArgument || !/^(full-|10m-|30m-)?[bc]$/.test(argument)))
   throw new Error('Choose b or c with optional full-, 10m- or 30m- prefix');
 if (
-  mixed &&
-  (process.argv.length !== 4 ||
-    (!soak && !/^(full-)?[abc]$/.test(process.argv[3])))
+  command === 'mixed' &&
+  (!singleArgument || !/^(full-)?[abc]$/.test(argument))
 )
   throw new Error('Choose a, b, c, full-a, full-b or full-c');
-const monitored =
-  breakpoint || mixed || cloud || writes || process.argv[2] === 'monitor';
-const profile = breakpoint
-  ? 'breakpoint'
-  : mixed
-    ? 'mixed'
-    : volume
-      ? 'volume'
-      : (process.argv[3] ?? 'browsing');
+if (
+  volume &&
+  (!singleArgument || !['10', '100', '1000', '5000'].includes(argument))
+)
+  throw new Error('Choose a history size of 10, 100, 1000 or 5000');
+if (writes) {
+  if (!['transfer', 'purchase'].includes(profile))
+    throw new Error('Choose transfer or purchase');
+  if (!['small', 'concurrent'].includes(size))
+    throw new Error('Choose small or concurrent for monitored writes');
+  if (!['default', 'immediate'].includes(persistence))
+    throw new Error('Choose default or immediate');
+}
+if (transfer || purchase) {
+  const profiles = ['smoke', 'small', 'concurrent'];
+  if (purchase) profiles.push('race');
+  if (!profiles.includes(statefulProfile))
+    throw new Error('Unsupported stateful profile: ' + statefulProfile);
+}
 const allowed = ['browsing', 'arrival', 'stress', 'spike', 'capacity'];
-if (writes && !volume && !['transfer', 'purchase'].includes(profile))
-  throw new Error('Choose transfer or purchase');
-if (writes && !['default', 'immediate'].includes(process.argv[5] ?? 'default'))
-  throw new Error('Choose default or immediate');
-if (monitored && !breakpoint && !mixed && !writes && !allowed.includes(profile))
+if ((cloud || command === 'monitor') && !allowed.includes(profile))
   throw new Error('Unsupported profile: ' + profile);
+
 const project = 'rolnopol-smoke-' + process.pid;
 const composeArgs = ['compose', '-p', project];
 if (monitored)
   composeArgs.push('-f', 'compose.yaml', '-f', 'compose.export.yaml');
-if (writes || mixed || breakpoint)
-  composeArgs.push('-f', 'compose.writes.yaml');
-if (soak) composeArgs.push('-f', 'compose.soak.yaml');
+if (monitoredWrites) composeArgs.push('-f', 'compose.writes.yaml');
+if (usesSoakLimits) composeArgs.push('-f', 'compose.soak.yaml');
 if (volume) {
-  if (
-    !['10', '100', '1000', '5000'].includes(process.argv[3]) ||
-    process.argv.length !== 4
-  )
-    throw new Error('Choose a history size of 10, 100, 1000 or 5000');
-  process.env.VOLUME_HISTORY = process.argv[3];
+  process.env.VOLUME_HISTORY = argument;
   composeArgs.push('-f', 'compose.volume.yaml');
+}
+if (immediate) {
+  if (!monitored) composeArgs.push('-f', 'compose.yaml');
+  composeArgs.push('-f', 'compose.immediate.yaml');
 }
 if (cloud) {
   validateCloud();
   composeArgs.push('-f', 'compose.cloud.yaml');
   mkdirSync('results/cloud-stats', { recursive: true });
   writeFileSync('results/cloud-stats/metrics.txt', '\n');
-  mkdirSync('results/load', { recursive: true });
 }
 
 const app = process.env.ROLNOPOL_REPO || '../rolnopol-app/rolnopol';
@@ -97,15 +122,13 @@ execFileSync(
 function compose(...args) {
   execFileSync('docker', [...composeArgs, ...args], {
     stdio: 'inherit',
-    timeout: soak ? (args[0] === 'down' ? 60000 : 180000) : undefined,
+    timeout: usesSoakLimits ? (args[0] === 'down' ? 60000 : 180000) : undefined,
   });
 }
 
 function countUsers() {
   const output = execFileSync('docker', [
-    'compose',
-    '-p',
-    'rolnopol-smoke-' + process.pid,
+    ...composeArgs,
     'exec',
     '-T',
     'rolnopol',
@@ -118,34 +141,10 @@ function countUsers() {
   return count;
 }
 
-const reset = process.argv[2] === 'reset';
-const immediate = writes
-  ? volume || process.argv[5] === 'immediate'
-  : process.argv[2] === 'immediate';
-const transfer =
-  process.argv[2] === 'immediate' || process.argv[2] === 'transfer';
-const purchase = process.argv[2] === 'purchase';
-const statefulProfile =
-  writes && !volume ? process.argv[4] : (process.argv[3] ?? 'smoke');
-if (writes && !volume && !['small', 'concurrent'].includes(statefulProfile))
-  throw new Error('Choose small or concurrent for monitored writes');
-const profiles = ['smoke', 'small', 'concurrent'];
-if (purchase) profiles.push('race');
-if ((transfer || purchase) && !profiles.includes(statefulProfile))
-  throw new Error('Unsupported stateful profile: ' + statefulProfile);
-if (immediate) {
-  if (!writes) composeArgs.push('-f', 'compose.yaml');
-  composeArgs.push('-f', 'compose.immediate.yaml');
-}
-const arrival = process.argv[2] === 'arrival';
-const load = arrival || process.argv[2] === 'load';
-const report = arrival ? 'arrival' : 'browsing';
-if (load) mkdirSync('results/load', { recursive: true });
+if (load || cloud) mkdirSync('results/load', { recursive: true });
 if (reset) mkdirSync('results/smoke/reset', { recursive: true });
 const baseline =
-  mixed && soak && statefulProfile === 'full-c'
-    ? startBaseline(app)
-    : undefined;
+  soak && statefulProfile === 'full-c' ? startBaseline(app) : undefined;
 let completed = false;
 
 try {
@@ -174,11 +173,11 @@ try {
       project,
       profile,
       cloud,
-      writes || mixed || breakpoint
+      monitoredWrites
         ? {
             profile: statefulProfile,
             immediate,
-            ...(soak ? { soak: true } : {}),
+            ...(usesSoakLimits ? { soak: true } : {}),
           }
         : undefined,
       baseline,
@@ -204,7 +203,7 @@ try {
       'run',
       `/tests/stateful/${suite}.test.ts`,
     );
-  } else if (load || reset || process.argv[2] === 'session') {
+  } else if (load || reset || command === 'session') {
     const before = reset ? countUsers() : undefined;
     compose(
       'run',

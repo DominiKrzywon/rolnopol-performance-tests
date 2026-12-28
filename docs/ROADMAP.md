@@ -14,6 +14,32 @@ Regenerated the current cloud dashboards locally (22 load panels and seven press
 
 ## Current checkpoint
 
+### Pre-portfolio code review — 2026-12-28
+
+Shared registration and sign-in in [auth.ts](../tests/journeys/auth.ts)
+and transfer pair preparation in [financial.ts](../tests/journeys/financial.ts).
+The runner validates profiles before archiving the app. New JSON summaries
+omit setup accounts. Archived reports may still contain test credentials.
+
+Local verification used tests 71044f6 plus these working-tree changes,
+Rolnopol 1.128.0 (224c68d), Node 26.14.0, k6 2.4.0 and Docker Desktop
+29.10.2 (12 CPUs, 16,700,411,904 bytes). Each smoke profile ran on an
+isolated Compose network with default persistence.
+
+| Profile                           | VUs | Iterations | Requests | Passing checks |
+| --------------------------------- | --: | ---------: | -------: | -------------: |
+| Health                            |   1 |          5 |        5 |             10 |
+| Session before and after, per run |   4 |         20 |       88 |            176 |
+| Transfer                          |   1 |          5 |       15 |             34 |
+| Purchase                          |   1 |          3 |       22 |             48 |
+| Reset                             |   4 |         20 |       88 |            176 |
+
+All five profiles passed their thresholds. The reset restored the initial
+user count (18 → 22 → 18). All 11 entry points loaded with `k6 inspect`.
+A local dry run matched runner behavior for 38 argument sets against
+71044f6. Longer profiles were not measured. Keep Stage 12 evidence tied
+to its original revision and fingerprints.
+
 ### Stage 12.5 — Local threshold review complete
 
 The [review](reports/baselines.md#threshold-decision) keeps both streams

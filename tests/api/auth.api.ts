@@ -1,7 +1,7 @@
 import http from 'k6/http';
 import { baseUrl } from './config.ts';
 
-type Credentials = { email: string; password: string };
+export type Credentials = { email: string; password: string };
 
 function post(operation: 'register' | 'login', payload: Credentials) {
   return http.post(`${baseUrl}/${operation}`, JSON.stringify(payload), {

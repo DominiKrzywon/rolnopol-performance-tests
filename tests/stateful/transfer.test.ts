@@ -1,8 +1,12 @@
 import { check, group, sleep } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
+import { registerAccounts, signIn } from '../journeys/auth.ts';
 import { transferFunds } from '../api/financial.api.ts';
-import { signIn, fundUser, readAccount } from '../journeys/financial.ts';
-import { registerAccounts } from '../journeys/browsing.ts';
+import {
+  fundUser,
+  readAccount,
+  prepareTransferPair,
+} from '../journeys/financial.ts';
 import { jsonField } from '../support/json.ts';
 import { jsonSummary } from '../support/summary.ts';
 import { profile, rounds, vus } from './options.ts';
@@ -30,21 +34,14 @@ export function setup() {
 
 type Pair = ReturnType<typeof setup>[number];
 
-function preparePair(pair: Pair) {
-  const sender = signIn(pair.sender);
-  const recipient = signIn(pair.recipient);
-  if (!sender || !recipient) return;
-  const senderId = readAccount(sender, budget, 'sender');
-  const recipientId = readAccount(recipient, 0, 'recipient');
-  if (senderId && recipientId && senderId !== recipientId)
-    return { sender, recipient, recipientId };
-}
-
 // Each VU owns one pair for the entire series.
-let session: ReturnType<typeof preparePair>;
+let session: ReturnType<typeof prepareTransferPair>;
 
 export default function (pairs: Pair[]) {
-  if (__ITER === 0) session = preparePair(pairs[__VU - 1]);
+  if (__ITER === 0) {
+    const pair = pairs[__VU - 1];
+    session = prepareTransferPair(pair.sender, pair.recipient, budget);
+  }
   if (!session) return;
   const { sender, recipient, recipientId } = session;
   if (__ITER === 0) transferWindow.add(Date.now());

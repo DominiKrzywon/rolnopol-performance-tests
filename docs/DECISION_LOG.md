@@ -46,7 +46,7 @@ Use separate offers in PERF-008 to measure throughput.
 
 ## Keep assertions in tests and export HTTP functions from API modules
 
-**Accepted.** Each entry point selects its journey. Shared steps and their assertions live together in `tests/journeys/browsing.ts` so suites can reuse login and reads without importing another entry point. Suite-specific steps stay in the entry point.
+**Accepted.** Each entry point selects its journey. Share registration and login in `tests/journeys/auth.ts` and reads in `tests/journeys/browsing.ts`. Keep assertions with each step. Suite-specific steps stay in the entry point.
 Keep the request and its `check(...)` call together in the corresponding
 `group` block, including registration checks in `setup()`. The reader should
 see the expected HTTP status and business outcome in one place.

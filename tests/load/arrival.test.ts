@@ -1,4 +1,4 @@
-import { registerAccounts } from '../journeys/browsing.ts';
+import { registerAccounts } from '../journeys/auth.ts';
 import { jsonSummary } from '../support/summary.ts';
 import { users } from './options.ts';
 export { arrivalOptions as options } from './options.ts';
@@ -8,6 +8,6 @@ export function setup() {
   return registerAccounts(users);
 }
 
-export function handleSummary(data: unknown) {
+export function handleSummary(data: object) {
   return jsonSummary('arrival', data);
 }

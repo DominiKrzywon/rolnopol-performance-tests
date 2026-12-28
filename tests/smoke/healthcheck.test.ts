@@ -17,6 +17,6 @@ export default function () {
   sleep(1);
 }
 
-export function handleSummary(data: unknown) {
+export function handleSummary(data: object) {
   return jsonSummary('summary', data);
 }

@@ -1,50 +1,20 @@
 import { check, group } from 'k6';
-import { registerUser, loginUser } from '../api/auth.api.ts';
+import type { Credentials } from '../api/auth.api.ts';
+import { signIn } from './auth.ts';
 import { getProfile } from '../api/users.api.ts';
 import { getMarketplaceOffers } from '../api/marketplace.api.ts';
-import { createAccount } from '../support/accounts.ts';
 import { jsonField } from '../support/json.ts';
 import {
   getFinancialAccount,
   getTransactionHistory,
 } from '../api/financial.api.ts';
 
-export function registerAccounts(count: number) {
-  return Array.from({ length: count }, (_, index) => {
-    const account = createAccount(index);
-    const created = group('Setup | Register account', () => {
-      const response = registerUser(account);
-
-      return check(response, {
-        'registration: status is 201': (r) => r.status === 201,
-        'registration: account created': (r) =>
-          jsonField(r, 'success') === true,
-      });
-    });
-    if (!created)
-      throw new Error(`Registration failed for account ${index + 1}`);
-    return account;
-  });
-}
-
 // Each VU keeps its own token across iterations.
 let token: string | undefined;
 
-export function browse(accounts: ReturnType<typeof registerAccounts>) {
+export function browse(accounts: Credentials[]) {
   const account = accounts[__VU - 1];
-  if (__ITER === 0) {
-    group('PERF-002 | Sign in', () => {
-      const response = loginUser(account);
-      const value = jsonField(response, 'data.token');
-
-      const authenticated = check(response, {
-        'login: status is 200': (r) => r.status === 200,
-        'login: session token issued': () =>
-          typeof value === 'string' && value.trim().length > 0,
-      });
-      if (authenticated && typeof value === 'string') token = value;
-    });
-  }
+  if (__ITER === 0) token = signIn(account);
 
   if (!token) return;
 

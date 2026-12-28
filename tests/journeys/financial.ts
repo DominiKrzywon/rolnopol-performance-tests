@@ -1,20 +1,8 @@
+import type { Credentials } from '../api/auth.api.ts';
 import { check, group } from 'k6';
-import { loginUser } from '../api/auth.api.ts';
+import { signIn } from './auth.ts';
 import { fundAccount, getFinancialAccount } from '../api/financial.api.ts';
 import { jsonField } from '../support/json.ts';
-
-export function signIn(account: Parameters<typeof loginUser>[0]) {
-  return group('PERF-002 | Sign in', () => {
-    const response = loginUser(account);
-    const token = jsonField(response, 'data.token');
-    const valid = check(response, {
-      'login: status is 200': (r) => r.status === 200,
-      'login: session token issued': () =>
-        typeof token === 'string' && token.trim().length > 0,
-    });
-    if (valid && typeof token === 'string') return token;
-  });
-}
 
 export function readAccount(
   token: string,
@@ -44,4 +32,18 @@ export function fundUser(sender: string, budget: number) {
         jsonField(r, 'data.transaction.amount') === budget,
     });
   });
+}
+
+export function prepareTransferPair(
+  senderAccount: Credentials,
+  recipientAccount: Credentials,
+  budget: number,
+) {
+  const sender = signIn(senderAccount);
+  const recipient = signIn(recipientAccount);
+  if (!sender || !recipient) return;
+  const senderId = readAccount(sender, budget, 'sender');
+  const recipientId = readAccount(recipient, 0, 'recipient');
+  if (senderId && recipientId && senderId !== recipientId)
+    return { sender, recipient, recipientId };
 }
