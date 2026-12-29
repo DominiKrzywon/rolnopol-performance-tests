@@ -8,7 +8,9 @@ test('JSON reports omit setup accounts and preserve metrics and workload metadat
     variant: 'b',
   };
   const data = { ...report, setup_data: [{ password: 'fixture' }] };
+
   const output = jsonSummary('mixed-b', data);
+
   assert.deepEqual(JSON.parse(output['/results/mixed-b.json']), report);
   assert.equal(data.setup_data.length, 1);
 });

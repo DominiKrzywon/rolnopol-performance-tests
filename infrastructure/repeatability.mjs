@@ -16,11 +16,13 @@ function median(sorted) {
 export function dispersion(values) {
   if (!values.length || values.some((v) => !Number.isFinite(v) || v < 0))
     throw new Error('Expected non-negative p95 measurements');
+
   const sorted = [...values].sort((a, b) => a - b);
   const medianMs = median(sorted);
   const madMs = median(
     sorted.map((v) => Math.abs(v - medianMs)).sort((a, b) => a - b),
   );
+
   return {
     minMs: sorted[0],
     maxMs: sorted.at(-1),
@@ -33,7 +35,9 @@ export function dispersion(values) {
 export function summarize(records) {
   if (records.length !== 5)
     throw new Error('Provide exactly five reference runs');
+
   verifySeries(records);
+
   const ordered = [...records].sort((a, b) => a.startedAt - b.startedAt);
   const positions = new Map();
   const runs = ordered.map((record, index) => {
@@ -47,11 +51,15 @@ export function summarize(records) {
       peaks,
       telemetry,
     } = record;
+
     if (index && startedAt < ordered[index - 1].finishedAt)
       throw new Error('Overlapping reference runs');
+
     if (order <= (positions.get(session) ?? 0))
       throw new Error('Session order disagrees with timestamps');
+
     positions.set(session, order);
+
     for (const service of ['rolnopol', 'k6']) {
       for (const metric of ['cpu_percent', 'memory_bytes']) {
         const value = peaks?.[metric]?.[service];
@@ -63,9 +71,11 @@ export function summarize(records) {
           throw new Error('Missing resource peaks for ' + run);
       }
     }
+
     const p95Ms = Object.fromEntries(
       ['profile', 'offers'].map((name) => [name, result.streams[name].p95Ms]),
     );
+
     return {
       run,
       session,
@@ -81,9 +91,12 @@ export function summarize(records) {
       imageManifest: record.runtime?.digest,
     };
   });
+
   if (positions.size < 2)
     throw new Error('Collect references across at least two sessions');
+
   const first = ordered[0];
+
   return {
     method: 'full-c-p95-mad-v1',
     application: first.application,
@@ -103,6 +116,7 @@ if (import.meta.main) {
     const { peaks } = JSON.parse(
       readFileSync(resolve(directory, 'writes.json'), 'utf8'),
     );
+
     return { ...record, peaks };
   });
   console.log(JSON.stringify(summarize(records), null, 2));

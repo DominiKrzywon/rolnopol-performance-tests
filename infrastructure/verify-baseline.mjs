@@ -13,6 +13,7 @@ export function verifyRun(directory) {
   const record = JSON.parse(
     readFileSync(resolve(directory, 'manifest.json'), 'utf8'),
   );
+
   validateManifest(record);
   if (
     !isDeepStrictEqual(
@@ -21,13 +22,17 @@ export function verifyRun(directory) {
     )
   )
     throw new Error('Baseline evidence changed');
+
   // The initial pinned series recorded docker inspect beside its original manifests.
   const sidecar = resolve(directory, 'runtime.json');
+
   if (existsSync(sidecar)) {
     if (record.runtime) throw new Error('Ambiguous runtime identity');
     record.runtime = JSON.parse(readFileSync(sidecar, 'utf8'));
   }
+
   comparableEnvironment(record);
+
   return record;
 }
 
@@ -43,9 +48,11 @@ export function comparableEnvironment({ environment, run, runtime }) {
     !/^linux\/[a-z0-9_]+$/.test(runtime.platform)
   )
     throw new Error('Invalid runtime identity');
+
   // Compare ordered filesystem layers. Keep the original build ID in each run.
   const { containers } = environment;
   const { cpus, memory, image } = containers.rolnopol;
+
   return {
     ...environment,
     containers: {
@@ -65,13 +72,17 @@ export function verifySeries(records) {
   const ids = new Set();
   const positions = new Set();
   const first = records[0];
+
   for (const record of records) {
     validateManifest(record);
     if (record.status !== 'valid')
       throw new Error('Pilot excluded from reference series');
+
     const position = record.session + ':' + record.order;
+
     if (ids.has(record.run) || positions.has(position))
       throw new Error('Duplicate baseline run or session position');
+
     ids.add(record.run);
     positions.add(position);
     if (
@@ -81,10 +92,12 @@ export function verifySeries(records) {
       )
     )
       throw new Error('Incomparable environment');
+
     for (const key of ['tests', 'application', 'workload']) {
       if (!isDeepStrictEqual(first[key], record[key]))
         throw new Error('Incomparable ' + key);
     }
+
     if (!isDeepStrictEqual(first.result.offerCount, record.result.offerCount))
       throw new Error('Incomparable offer count');
   }
@@ -93,13 +106,18 @@ export function verifySeries(records) {
 if (import.meta.main) {
   const capture = process.argv[2] === '--capture-runtime';
   const dirs = process.argv.slice(capture ? 3 : 2);
+
   if (capture && dirs.length !== 1)
     throw new Error('Capture one pinned archive before rebuilding');
+
   const records = dirs.map(verifyRun);
+
   if (capture) {
     const [record] = records;
+
     if (record.runtime || record.status !== 'valid')
       throw new Error('Expected a clean run without runtime evidence');
+
     record.runtime = runtimeIdentity(
       record.run,
       record.environment.containers.rolnopol.id,
@@ -111,9 +129,11 @@ if (import.meta.main) {
       { flag: 'wx' },
     );
   }
+
   if (!records.length)
     throw new Error('Provide one or more full-c directories');
   if (records.length > 1) verifySeries(records);
+
   for (const { run, status, result, telemetry } of records)
     console.log(run, status, {
       profileP95Ms: result.streams.profile.p95Ms,

@@ -16,9 +16,11 @@ export function change(value, { medianMs, madMs }, minimumMs) {
     )
   )
     throw new Error('Invalid latency or minimum');
+
   const deltaMs = value - medianMs;
   const limitMs =
     minimumMs === null ? null : medianMs + Math.max(3 * madMs, minimumMs);
+
   return {
     p95Ms: value,
     deltaMs,
@@ -30,8 +32,10 @@ export function change(value, { medianMs, madMs }, minimumMs) {
 
 export function compare(reference, record, minimumMs) {
   const { run } = record;
+
   if (record.status !== 'valid')
     return { run, status: 'invalid', reason: 'Expected a verified clean run' };
+
   if (
     reference.runs.some(
       (r) =>
@@ -45,6 +49,7 @@ export function compare(reference, record, minimumMs) {
       status: 'invalid',
       reason: 'Reused reference evidence or position',
     };
+
   const inputs = {
     application: record.application,
     tests: record.tests,
@@ -55,7 +60,9 @@ export function compare(reference, record, minimumMs) {
   const differences = Object.keys(inputs).filter(
     (key) => !isDeepStrictEqual(inputs[key], reference[key]),
   );
+
   if (differences.length) return { run, status: 'incomparable', differences };
+
   const results = Object.fromEntries(
     streams.map((name) => [
       name,
@@ -67,6 +74,7 @@ export function compare(reference, record, minimumMs) {
     ]),
   );
   const warnings = Object.values(results).map((r) => r.warning);
+
   return {
     run,
     session: record.session,
@@ -89,12 +97,15 @@ export function loadReference() {
     ).replaceAll('\r\n', '\n');
   const policy = JSON.parse(read('baseline-rule.json'));
   const source = read('baseline-full-c.json');
+
   if (
     policy.method !== 'full-c-3mad-v1' ||
     createHash('sha256').update(source).digest('hex') !== policy.referenceSha256
   )
     throw new Error('Unexpected rule or changed reference');
+
   const reference = JSON.parse(source);
+
   for (const name of streams) {
     if (
       !isDeepStrictEqual(
@@ -105,6 +116,7 @@ export function loadReference() {
       throw new Error('Inconsistent reference statistics');
     change(0, reference[name], policy.minimumMs[name]);
   }
+
   return { reference, policy };
 }
 
@@ -126,8 +138,10 @@ export function summarizeComparisons(runs) {
 
 if (import.meta.main) {
   const dirs = process.argv.slice(2);
+
   if (!dirs.length)
     throw new Error('Provide verified full C archive directories');
+
   const { reference, policy } = loadReference();
   const seen = new Set();
   const runs = dirs.map((dir) => {
@@ -138,16 +152,21 @@ if (import.meta.main) {
         record.result.artifacts,
         record.session + ':' + record.order,
       ];
+
       if (keys.some((key) => seen.has(key)))
         throw new Error('Duplicate candidate or session position');
+
       keys.forEach((key) => seen.add(key));
+
       return compare(reference, record, policy.minimumMs);
     } catch (error) {
       return { status: 'invalid', directory: dir, reason: error.message };
     }
   });
+
   if (runs.some((r) => ['invalid', 'incomparable'].includes(r.status)))
     process.exitCode = 1;
+
   const summary = summarizeComparisons(runs);
   console.log(JSON.stringify({ policy, summary, runs }, null, 2));
 }

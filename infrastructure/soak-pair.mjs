@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import process from 'node:process';
 
 const [duration, order = 'cb'] = process.argv.slice(2);
+
 if (
   !['10m', '30m'].includes(duration) ||
   !['cb', 'bc'].includes(order) ||
@@ -15,6 +16,7 @@ for (const variant of order) {
     ['infrastructure/smoke.mjs', 'soak', duration + '-' + variant],
     { stdio: 'inherit' },
   );
+
   if (result.error) throw result.error;
   if (result.status !== 0) {
     process.exitCode = result.status ?? 1;

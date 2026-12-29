@@ -74,6 +74,8 @@ Verify all three balances and field lists after both responses.
 One VU executes PERF-005, PERF-006 and PERF-007 in order 30 times.
 Start with 10, 100, 1000 or 5000 sender entries. Check the decreasing
 balance, ten returned entries and growing total before each transfer.
+Run both reads even if the balance check fails. Skip the transfer if either
+check fails. Record page size only for the 30 measured reads. The final history check receives no size metric.
 Require 30 successful transfers, a final total of initial size plus 30,
 and balances of 0 and 30 ROL. Two registrations, two logins, 34 account
 reads, 31 history reads and 30 transfers yield 99 requests and 202 checks.
@@ -84,6 +86,8 @@ Use [A, B and C](MIXED_WORKLOAD.md) on separate local instances. Each
 condition schedules 50 profiles, 20 offer lists, 15 accounts and eight
 histories. B adds five 1 ROL transfers and two unique 25 ROL field sales.
 C replaces those writes with seven separately tagged profile reads.
+The transfer and purchase streams and their replacements use the sender
+and buyer sessions respectively. Cache each role separately within its VU.
 
 | Variant | Business requests | Support requests | Total HTTP | Checks | k6 iterations |
 | ------- | ----------------: | ---------------: | ---------: | -----: | ------------: |

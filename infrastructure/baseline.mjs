@@ -17,7 +17,9 @@ const read = (dir, name) =>
 
 function fingerprint(...paths) {
   const hash = createHash('sha256');
+
   for (const path of paths) hash.update(path).update(readFileSync(path));
+
   return hash.digest('hex');
 }
 
@@ -25,6 +27,7 @@ function supportCounts(vus, purchases) {
   // Four financial participants log in and check balances before and after the run.
   const participants = 4;
   const replacementLogins = 2;
+
   return {
     register: vus + participants,
     login: vus + 2 * participants + replacementLogins,
@@ -52,6 +55,7 @@ export function referencePlan() {
   const vus = 10;
   const support = supportCounts(vus, planned.extraPurchaseSlot);
   const requests = business + Object.values(support).reduce((a, b) => a + b, 0);
+
   return {
     profile: 'full-c',
     seconds,
@@ -67,12 +71,14 @@ export function startBaseline(app) {
   const info = JSON.parse(docker('info', '--format', '{{json .}}'));
   const order = Number(process.env.BASELINE_ORDER ?? 1);
   const session = process.env.BASELINE_SESSION ?? 'pilot';
+
   if (
     !Number.isSafeInteger(order) ||
     order < 1 ||
     !/^[a-zA-Z0-9_-]{1,48}$/.test(session)
   )
     throw new Error('Invalid baseline session or order');
+
   return {
     schemaVersion: 1,
     session,
@@ -152,6 +158,7 @@ export function startBaseline(app) {
 export function validateReference(summary, mix) {
   const plan = referencePlan();
   const m = summary.metrics;
+
   if (
     summary.variant !== 'c' ||
     summary.seconds !== plan.seconds ||
@@ -174,6 +181,7 @@ export function validateReference(summary, mix) {
     )
   )
     throw new Error('Invalid full-c counts or thresholds');
+
   for (const [name, count] of Object.entries(plan.planned)) {
     const stream = mix.streams[name];
     if (
@@ -193,16 +201,20 @@ export function verifyArtifacts(directory, run, localPaths = false) {
     read(directory, 'writes.json').run !== run
   )
     throw new Error('Stopped or mismatched baseline');
+
   const summary = read(directory, 'mixed-full-c.json');
   const mix = read(directory, 'mix.json');
   validateReference(summary, mix);
-  let requests = 0,
-    checks = 0,
-    starts = 0;
+
+  let requests = 0;
+  let checks = 0;
+  let starts = 0;
+
   for (const line of readFileSync(resolve(directory, 'samples.jsonl'), 'utf8')
     .trim()
     .split('\n')) {
     const row = JSON.parse(line);
+
     if (row.type !== 'Point') continue;
     if (row.data.tags.testid !== run)
       throw new Error('Foreign baseline sample');
@@ -211,18 +223,21 @@ export function verifyArtifacts(directory, run, localPaths = false) {
       if (row.data.value !== 1) throw new Error('Failed raw check');
       checks++;
     }
+
     if (row.metric === 'mixed_start_ms') {
       if (row.data.value !== summary.metrics.mixed_start_ms.values.value)
         throw new Error('Mismatched workload window');
       starts++;
     }
   }
+
   if (
     requests !== summary.metrics.http_reqs.values.count ||
     checks !== summary.metrics.checks.values.passes ||
     starts !== 1
   )
     throw new Error('Incomplete baseline samples');
+
   const names = [
     'mixed-full-c.json',
     'mix.json',
@@ -231,10 +246,12 @@ export function verifyArtifacts(directory, run, localPaths = false) {
   ];
   // The initial local pilot included absolute paths. New archives can move between hosts.
   const digest = createHash('sha256');
+
   for (const name of names) {
     const path = resolve(directory, name);
     digest.update(localPaths ? path : name).update(readFileSync(path));
   }
+
   return {
     streams: mix.streams,
     offerCount: mix.offerCount,
@@ -307,6 +324,7 @@ export function validateManifest(record) {
     !(telemetry.maxGapMs >= 0 && telemetry.maxGapMs < 30000)
   )
     throw new Error('Invalid baseline manifest');
+
   for (const name of ['rolnopol', 'k6']) {
     const service = environment.containers?.[name];
     requireFields(service, ['image', 'id']);
@@ -325,6 +343,7 @@ export function saveManifest(directory, manifest) {
 export function runtimeIdentity(run, image) {
   if (!/^sha256:[a-f0-9]{64}$/.test(image))
     throw new Error('Expected a local application image ID');
+
   const [platform, layers] = docker(
     'image',
     'inspect',
@@ -332,6 +351,7 @@ export function runtimeIdentity(run, image) {
     '--format',
     '{{.Os}}/{{.Architecture}} {{json .RootFS.Layers}}',
   ).split(' ');
+
   return { run, image, platform, layers: JSON.parse(layers) };
 }
 
@@ -339,14 +359,17 @@ export function finishBaseline(directory, manifest, project, completed, down) {
   manifest.finishedAt = Date.now();
   manifest.cleanup = false;
   manifest.status = 'invalid';
+
   try {
     const filter = 'label=com.docker.compose.project=' + project;
+
     if (!down) return;
     if (
       docker('ps', '-aq', '--filter', filter) ||
       docker('network', 'ls', '-q', '--filter', filter)
     )
       throw new Error('Baseline project still present');
+
     manifest.cleanup = true;
     if (!completed) return;
     if (
@@ -355,11 +378,13 @@ export function finishBaseline(directory, manifest, project, completed, down) {
         git('rev-parse', 'HEAD') !== manifest.tests.revision)
     )
       throw new Error('Test checkout changed during baseline run');
+
     manifest.runtime = runtimeIdentity(
       manifest.run,
       manifest.environment.containers.rolnopol.id,
     );
     manifest.result = verifyArtifacts(directory, manifest.run);
+
     const status = manifest.tests.dirty ? 'pilot' : 'valid';
     validateManifest({ ...manifest, status });
     manifest.status = status;

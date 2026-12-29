@@ -14,6 +14,53 @@ Regenerated the current cloud dashboards locally (22 load panels and seven press
 
 ## Current checkpoint
 
+### Infrastructure review — 2026-12-29
+
+On 4ae3540 plus the local readability and infrastructure changes, repeated
+Volume 10 (1798570246925) and the breakpoint pilot (1798570268778)
+under the same application, environment and workload settings recorded
+below. Volume completed 30 transfers, 99 requests and 202 passing checks.
+The pilot completed 18 transfers, 120 requests and 272 passing checks
+with zero dropped starts. Both passed their thresholds and produced
+eight resource series. The final PromQL formatting was checked offline
+against the previous queries for 18 profile and range combinations.
+
+All 37 [infrastructure tests](RUNNING.md#infrastructure-tests) passed.
+Offline replay reproduced the three Stage 12 holdouts and all three
+available pilot analyses. New workload and analysis fingerprints still
+require separate evidence for future performance comparisons.
+
+### Readability review — 2026-12-29
+
+Grouped requests, measurements, checks and guards in the shared journeys
+and write scenarios. A simulated VU switching between replacement streams
+reused the sender token for the buyer on 4ae3540. Separate role caches
+passed the same simulation. The issue was reproduced offline only.
+
+Local checks used 4ae3540 plus the working-tree review changes, Rolnopol
+1.128.0 (224c68d), Node 26.14.0, k6 2.4.0, Docker Engine 29.10.2 and
+Compose 5.8.1 on Windows with Linux containers (12 shared CPUs,
+16,700,416,000 bytes). Each profile used a fresh internal network.
+Volume used immediate persistence. Other runs used defaults. Volume,
+mixed B and the breakpoint pilot used local monitoring and a ledger probe.
+The pilot limited each of the app and generator to 2 CPUs and 512 MiB.
+
+| Profile                          | Iterations | HTTP requests | Passing checks |
+| -------------------------------- | ---------: | ------------: | -------------: |
+| Health                           |          5 |             5 |             10 |
+| Session                          |         20 |            88 |            176 |
+| Transfer smoke                   |          5 |            15 |             34 |
+| Purchase smoke                   |          3 |            22 |             48 |
+| Purchase race                    |          1 |            24 |             53 |
+| Volume 10 (1798568882430)        |         30 |            99 |            202 |
+| Mixed B (1798569045234)          |        110 |           150 |            308 |
+| Breakpoint pilot (1798569191186) |         18 |           120 |            272 |
+
+All configured thresholds passed. Neither arrival-rate run dropped starts.
+The pilot recorded 46 logins versus 43 in the Stage 11 pilot. All other
+operation counts matched, including 18 transfers. Login counts depend on
+which VU serves each pair.
+
 ### Stage 13 — Portfolio published on 2026-12-28
 
 Deployment [52380011468](https://github.com/DominiKrzywon/rolnopol-performance-tests/actions/runs/52380011468) published e8c0e2a. See [implementation and verification](STAGE_13.md#verification-record). The two retained browsing reports are independent of the local spike comparison.

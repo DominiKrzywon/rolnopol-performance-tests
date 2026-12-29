@@ -6,13 +6,16 @@ import { points } from './pressure.mjs';
 
 const ids = process.argv.slice(2);
 const order = 'abcbcacab';
+
 if (ids.length !== order.length || new Set(ids).size !== order.length)
   throw new Error('Provide nine distinct run IDs in ABC, BCA, CAB order');
 
 const runs = ids.map((id, index) => {
   const variant = order[index];
+
   if (!new RegExp('^mixed-full-' + variant + '-default-[0-9]+$').test(id))
     throw new Error('Unexpected variant or run ID: ' + id);
+
   const dir = resolve('results/monitor', id);
   const read = (name) =>
     JSON.parse(readFileSync(resolve(dir, name + '.json'), 'utf8'));
@@ -20,10 +23,13 @@ const runs = ids.map((id, index) => {
   const writes = read('writes');
   const { metrics } = read('mixed-full-' + variant);
   const expected = { profile: 300, offers: 120, account: 90, history: 48 };
+
   if (variant === 'b') Object.assign(expected, { transfer: 30, purchase: 12 });
   if (variant === 'c')
     Object.assign(expected, { extraTransferSlot: 30, extraPurchaseSlot: 12 });
+
   const http = variant === 'a' ? 624 : 670;
+
   if (
     mix.seconds !== 300 ||
     mix.variant !== variant ||
@@ -50,6 +56,7 @@ const runs = ids.map((id, index) => {
     })
   )
     throw new Error('Incomplete or inconsistent run: ' + id);
+
   const requests = points(dir).filter(
     (p) =>
       p.metric === 'http_req_duration' && p.scenario && p.operation !== 'login',
@@ -58,15 +65,18 @@ const runs = ids.map((id, index) => {
   const reads = requests.filter((p) =>
     ['profile', 'offers', 'account', 'history'].includes(p.scenario),
   );
+
   if (
     reads.length !== 558 ||
     posts.length !== writes.samples.length ||
     requests.some((p) => p.testid !== id)
   )
     throw new Error('Unexpected raw samples: ' + id);
+
   const inside = reads.filter((r) =>
     posts.some((w) => w.time - w.value < r.time - r.value && r.time < w.time),
   );
+
   return {
     id,
     variant,
@@ -80,6 +90,7 @@ const runs = ids.map((id, index) => {
 });
 
 const comparisons = [];
+
 for (let i = 0; i < runs.length; i += 3) {
   const round = Object.fromEntries(
     runs.slice(i, i + 3).map((r) => [r.variant, r.streams]),
@@ -97,4 +108,5 @@ for (let i = 0; i < runs.length; i += 3) {
     });
   }
 }
+
 console.log(JSON.stringify({ runs, comparisons }, null, 2));

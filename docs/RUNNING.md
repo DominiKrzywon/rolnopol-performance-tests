@@ -9,6 +9,31 @@ Use dedicated local or CI instances only. Run one workload at a time.
 - Node.js 26 and npm
 - Docker with a running engine
 
+## Infrastructure tests
+
+Run `npm run test:infra` with Node.js 26 to execute the same
+`infrastructure/*.test.mjs` suite as CI. It runs offline without Docker or
+Rolnopol. Use `node --test infrastructure/monitor.test.mjs` for one module.
+
+- Unit tests pass in-memory examples to functions such as the latency
+  calculator, telemetry checks and stop rules.
+- Integration tests exercise multiple modules or the filesystem. For
+  example, the portfolio tests rebuild a temporary report index and
+  the baseline tests check archived files for inconsistencies.
+
+The k6 entry points in `tests/**/*.test.ts` exercise the application.
+They require the dedicated environment described below.
+
+## Keeping local results organized
+
+Keep named run directories in `results/monitor/` and the holdouts used by
+the offline comparison at their documented paths. Before repeating a test
+that overwrites a report, copy the previous files to
+`results/archive/<review-or-date>/`. Store ad hoc logs and screenshots
+there too. Keep this archive local. Older JSON summaries may include
+setup accounts. The runner recreates `results/build/rolnopol.tar` from the
+pinned application revision on each run.
+
 ## Verify the toolchain
 
 ```powershell

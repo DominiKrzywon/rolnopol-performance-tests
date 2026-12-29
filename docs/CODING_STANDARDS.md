@@ -7,6 +7,20 @@ the suite entry point or its shared journey in `tests/journeys/`. Preserve the P
 Use native `check` inside the test for the expected HTTP status and one business outcome. Use `jsonField` for safe selectors. Keep registration checks in `setup()`. Guard dependent requests explicitly because failed checks allow execution to continue. Use stable labels. Compare identities and secrets through boolean predicates to
 keep values out of report names. Avoid logging credentials, tokens and raw bodies.
 
+## Spacing and control flow
+
+Keep related declarations together. Separate a request and its parsed fields
+from optional measurements, checks and dependent actions with a blank line.
+Leave a blank line between VU-local state and the exported iteration function.
+Use an early return when a prerequisite fails. Choose between mutually
+exclusive actions once. Keep independent reads in order even when the first
+check fails, then guard any write that depends on both results.
+
+For Node tests, keep related inputs together, separate the action from
+the assertions and start a new paragraph for each independent case.
+Keep short input changes beside the assertion they explain. Name test
+files after the module they cover when practical.
+
 ## HTTP and data
 
 Export functions from `tests/api/<domain>.api.ts`. Each sends one request and

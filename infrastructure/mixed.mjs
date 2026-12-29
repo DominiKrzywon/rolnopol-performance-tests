@@ -16,6 +16,7 @@ export function latency(samples) {
 
 export function latencyWindows(requests, names, start, seconds) {
   const windows = [];
+
   for (let offset = 0; offset < seconds; offset += 300) {
     const duration = Math.min(300, seconds - offset);
     const from = start + offset * 1000;
@@ -28,8 +29,10 @@ export function latencyWindows(requests, names, start, seconds) {
         latency(rows.filter((p) => p.scenario === name)),
       ]),
     );
+
     windows.push({ offset, seconds: duration, streams });
   }
+
   return windows;
 }
 
@@ -42,6 +45,7 @@ export function saveMix(directory, { metrics, planned, seconds, variant }) {
   const start = metrics.mixed_start_ms.values.value;
   const end = start + seconds * 1000;
   const streams = {};
+
   if (
     !Number.isFinite(start) ||
     http.length !== metrics.http_reqs.values.count ||
@@ -60,6 +64,7 @@ export function saveMix(directory, { metrics, planned, seconds, variant }) {
       metrics[
         `http_req_duration{scenario:${name},operation:${operation},status:200}`
       ]?.values;
+
     if (
       requests.length !== target ||
       timings?.count !== target ||
@@ -69,6 +74,7 @@ export function saveMix(directory, { metrics, planned, seconds, variant }) {
       )
     )
       throw new Error('Unexpected mixed requests for ' + name);
+
     const late = requests.filter((p) => p.time >= end).length;
     streams[name] = {
       operation,
@@ -81,21 +87,26 @@ export function saveMix(directory, { metrics, planned, seconds, variant }) {
       ...latency(requests),
     };
   }
+
   const support = {};
+
   for (const p of http) {
     if (!p.scenario || p.operation === 'login')
       support[p.operation] = (support[p.operation] ?? 0) + 1;
   }
+
   const apiStarts = http
     .filter((p) => !['register', 'login'].includes(p.operation))
     .map((p) => p.time - p.value)
     .sort((a, b) => a - b);
   let peak = 0,
     left = 0;
+
   for (const [right, time] of apiStarts.entries()) {
     while (time - apiStarts[left] >= 30000) left++;
     peak = Math.max(peak, right - left + 1);
   }
+
   const result = {
     variant,
     seconds,
@@ -109,9 +120,11 @@ export function saveMix(directory, { metrics, planned, seconds, variant }) {
     offerCount: metrics.mixed_offer_count.values,
     offerBodyChars: metrics.mixed_offer_body_chars.values,
   };
+
   writeFileSync(
     resolve(directory, 'mix.json'),
     JSON.stringify(result, null, 2) + '\n',
   );
+
   return result;
 }

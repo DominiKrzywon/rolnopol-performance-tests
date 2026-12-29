@@ -51,18 +51,22 @@ function report(name, outcome, path, html = path) {
 
     const options = workloads[name];
     let total = 0;
+
     for (const [metric, rules] of Object.entries(options.thresholds)) {
       for (const rule of rules) {
         const result = metrics[metric]?.thresholds?.[rule];
+
         if (!result) {
           problem(`Missing threshold: \`${metric} ${rule}\``);
           continue;
         }
+
         total++;
         if (result.ok !== true)
           problem(`Failed threshold: \`${metric} ${rule}\``);
       }
     }
+
     console.log(`- Thresholds evaluated: ${total}`);
     if (
       !total ||

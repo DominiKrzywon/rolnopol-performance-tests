@@ -14,6 +14,7 @@ let token: string | undefined;
 
 export function browse(accounts: Credentials[]) {
   const account = accounts[__VU - 1];
+
   if (__ITER === 0) token = signIn(account);
 
   if (!token) return;
@@ -64,6 +65,7 @@ export function readFinancialAccount(sessionToken: string) {
 export function readTransactionHistory(sessionToken: string) {
   group('PERF-006 | Read transaction history', () => {
     const response = getTransactionHistory(sessionToken);
+
     check(response, {
       'history: status is 200': (r) => r.status === 200,
       'history: transactions is an array': (r) =>

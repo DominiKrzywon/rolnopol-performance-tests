@@ -781,30 +781,38 @@ npm run monitoring:down</code></pre>
   </footer>
   <script>
     const peakRows = document.querySelectorAll('#peak tbody tr');
+
     document.querySelectorAll('.matrix').forEach((grid, index) => {
       const attempted = Number(peakRows[0].cells[index + 1].textContent);
       const accepted = Number(peakRows[1].cells[index + 1].textContent);
+
       for (let i = 0; i < attempted; i++) {
         const mark = document.createElement('i');
         if (i >= accepted) mark.className = 'rejected';
         grid.append(mark);
       }
     });
+
     const runs = /*RUNS*/ [];
     const section = document.querySelector('#runs');
     const select = document.querySelector('select');
+
     function render() {
       section.replaceChildren();
+
       for (const run of runs) {
         if (select.value && run.profile !== select.value) continue;
+
         const card = document.createElement('article');
         section.append(card);
+
         function add(tag, text) {
           const element = document.createElement(tag);
           element.textContent = text;
           card.append(element);
           return element;
         }
+
         add('small', run.date + ' UTC');
         const closed = run.profile === 'browsing';
         add('h3', closed ? 'Closed browsing' : 'Open arrival rate');
@@ -815,6 +823,7 @@ npm run monitoring:down</code></pre>
             : '60 s · 2 starts per 3 s · 2 VUs max',
         );
         add('b', run.requests + ' HTTP');
+
         const chart = add('figure', '');
         chart.setAttribute('aria-label', 'Requests per one-second snapshot');
         for (const count of run.samples) {
@@ -829,6 +838,7 @@ npm run monitoring:down</code></pre>
             Math.max(...run.samples) +
             ' · Final partial interval excluded',
         );
+
         const list = add('dl', '');
         for (const [label, value] of Object.entries({
           Iterations: run.iterations,
@@ -846,6 +856,7 @@ npm run monitoring:down</code></pre>
             list.append(field);
           }
         }
+
         add('small', run.id + ' · Tests ' + run.revision);
         add('p', run.environment);
         add('a', 'Open k6 report →').href =
@@ -854,6 +865,7 @@ npm run monitoring:down</code></pre>
       if (!section.childElementCount)
         section.textContent = 'No reports for this selection.';
     }
+
     select.onchange = render;
     render();
   </script>

@@ -8,8 +8,10 @@ import { publication, publicReport } from './pages.mjs';
 
 function localPreview([, , source, id, revision, environment]) {
   const match = /^(browsing|arrival)-(\d{13})$/.exec(id);
+
   assert(match && /^[a-f0-9]{7,40}$/.test(revision));
   assert(/^[a-zA-Z0-9 .,()+/-]{1,200}$/.test(environment ?? ''));
+
   return {
     source,
     id,
@@ -19,6 +21,7 @@ function localPreview([, , source, id, revision, environment]) {
     timestamp: Number(match[2]),
   };
 }
+
 const pages = process.argv[2] === '--pages';
 const {
   source = 'results/load',
@@ -31,32 +34,42 @@ const {
 const base = source + '/' + profile;
 const html = readFileSync(base + '.html', 'utf8');
 const payload = html.match(/gzip; base64">([^<]+)<\/script>/);
+
 assert(payload, 'Expected a compressed k6 dashboard');
+
 const events = gunzipSync(Buffer.from(payload[1], 'base64')).toString();
+
 assert(
   !/bearer|password|token|@|https?:|api[_-]?key/i.test(events),
   'Review dashboard data before sharing',
 );
+
 const decoded = events
   .trim()
   .split('\n')
   .map((line) => JSON.parse(line));
 const start = decoded.find((e) => e.event === 'start').data[0][0];
+
 if (!pages) assert(Math.abs(start - timestamp) < 30000);
-assert(
-  decoded.find((e) => e.event === 'param').data.scriptPath ===
-    'file:///tests/load/' + profile + '.test.ts',
-);
+
+const params = decoded.find((event) => event.event === 'param').data;
+
+assert.equal(params.scriptPath, `file:///tests/load/${profile}.test.ts`);
+assert.equal(params.period, 1000);
+
 const { metrics } = JSON.parse(readFileSync(base + '.json', 'utf8'));
 const thresholds = Object.values(metrics).flatMap((m) =>
   Object.values(m.thresholds ?? {}),
 );
+
 assert(thresholds.length && thresholds.every((t) => t.ok));
 assert.equal(metrics.http_req_failed.values.rate, 0);
 assert.equal(metrics.checks.values.rate, 1);
+
 // Snapshot columns follow the sorted set of metrics known at that event.
-const keys = [],
-  samples = [];
+const keys = [];
+const samples = [];
+
 for (const event of decoded) {
   if (event.event === 'metric') {
     keys.push(...Object.keys(event.data));
@@ -65,7 +78,7 @@ for (const event of decoded) {
   if (event.event === 'snapshot')
     samples.push(event.data[keys.indexOf('http_reqs')]?.[0] ?? 0);
 }
-assert.equal(decoded.find((e) => e.event === 'param').data.period, 1000);
+
 const record = {
   samples,
   id,
@@ -79,11 +92,13 @@ const record = {
   rate: metrics.http_reqs.values.rate.toFixed(2),
   p95: metrics.http_req_duration.values['p(95)'].toFixed(2),
 };
+
 assert(
   [record.requests, record.iterations, record.checks].every(
     (value) => Number.isSafeInteger(value) && value > 0,
   ),
 );
+
 const report = pages ? publicReport(html, payload[1], decoded, profile) : html;
 const root = pages ? 'public' : 'results/preview';
 const dir = root + '/runs/' + id;

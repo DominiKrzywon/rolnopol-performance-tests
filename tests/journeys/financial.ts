@@ -12,6 +12,7 @@ export function readAccount(
   return group(`PERF-005 | Verify ${role} account`, () => {
     const response = getFinancialAccount(token);
     const id = jsonField(response, 'data.account.userId');
+
     const valid = check(response, {
       'account: status is 200': (r) => r.status === 200,
       'account: balance matches expected amount': (r) =>
@@ -19,6 +20,7 @@ export function readAccount(
       'account: user ID is valid': () =>
         typeof id === 'number' && Number.isSafeInteger(id) && id > 0,
     });
+
     if (valid && typeof id === 'number') return id;
   });
 }
@@ -26,6 +28,7 @@ export function readAccount(
 export function fundUser(sender: string, budget: number) {
   return group('Setup | Fund account', () => {
     const response = fundAccount(sender, budget);
+
     return check(response, {
       'funding: status is 201': (r) => r.status === 201,
       'funding: amount matches budget': (r) =>
@@ -41,9 +44,12 @@ export function prepareTransferPair(
 ) {
   const sender = signIn(senderAccount);
   const recipient = signIn(recipientAccount);
+
   if (!sender || !recipient) return;
+
   const senderId = readAccount(sender, budget, 'sender');
   const recipientId = readAccount(recipient, 0, 'recipient');
+
   if (senderId && recipientId && senderId !== recipientId)
     return { sender, recipient, recipientId };
 }

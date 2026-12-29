@@ -7,6 +7,7 @@ function exportDashboard(source, uid, title) {
       .replaceAll('30 days', '14 days')
       .replaceAll('[30d]', '[14d]'),
   );
+
   dashboard.uid = uid;
   dashboard.title = title;
   dashboard.__inputs = [

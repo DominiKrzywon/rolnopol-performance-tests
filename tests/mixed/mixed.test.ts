@@ -41,16 +41,20 @@ export function setup() {
   const [sender, recipient, buyer, seller, ...readers] = registerAccounts(
     readerCount + 4,
   );
+
   const senderToken = requireSignIn(sender);
   const recipientToken = requireSignIn(recipient);
   const buyerToken = requireSignIn(buyer);
   const sellerToken = requireSignIn(seller);
+
   if (!fundUser(senderToken, transfers) || !fundUser(buyerToken, budget))
     throw new Error('Funding failed');
+
   const recipientId = readAccount(recipientToken, 0, 'recipient');
   const buyerId = readAccount(buyerToken, budget, 'buyer');
   const senderId = readAccount(senderToken, transfers, 'sender');
   const sellerId = readAccount(sellerToken, 0, 'seller');
+
   if (
     !recipientId ||
     !buyerId ||
@@ -59,14 +63,18 @@ export function setup() {
     new Set([senderId, recipientId, buyerId, sellerId]).size !== 4
   )
     throw new Error('Invalid participants');
+
   const offers = prepareOffers(sellerToken, 0, purchases);
+
   if (
     new Set(offers.map((o) => o.offerId)).size !== purchases ||
     new Set(offers.map((o) => o.fieldId)).size !== purchases
   )
     throw new Error('Duplicate inventory');
+
   // The 16 s login phase completes the 30 s pause in non-auth API traffic.
   sleep(15);
+
   return {
     sender,
     recipient,
@@ -81,82 +89,110 @@ export function setup() {
 
 type Data = ReturnType<typeof setup>;
 let readerToken: string | undefined;
-let writerToken: string | undefined;
+let cachedSenderToken: string | undefined;
+let cachedBuyerToken: string | undefined;
 
 export function warmup(data: Data) {
   readerToken = requireSignIn(data.readers[__VU - 1]);
 }
 
+// Replacement reads use the same first-login pattern as the writes they replace.
+function sessionFor(name: string, data: Data) {
+  switch (name) {
+    case 'transfer':
+    case 'extraTransferSlot':
+      cachedSenderToken ??= requireSignIn(data.sender);
+      return { token: cachedSenderToken, email: data.sender.email };
+
+    case 'purchase':
+    case 'extraPurchaseSlot':
+      cachedBuyerToken ??= requireSignIn(data.buyer);
+      return { token: cachedBuyerToken, email: data.buyer.email };
+
+    default:
+      if (!readerToken) throw new Error('Missing warmed session');
+      return { token: readerToken, email: data.readers[__VU - 1].email };
+  }
+}
+
 export default function (data: Data) {
   const name = exec.scenario.name;
   const index = exec.scenario.iterationInTest;
+
   if (name === 'profile' && index === 0)
     windowStart.add(exec.scenario.startTime - profileOffsetMs);
   if (index >= planned[name]) exec.test.abort('Operation budget exceeded');
-  // Match first-use authentication in the write and replacement streams.
-  const senderSlot = name === 'transfer' || name === 'extraTransferSlot';
-  const buyerSlot = name === 'purchase' || name === 'extraPurchaseSlot';
-  const account = senderSlot
-    ? data.sender
-    : buyerSlot
-      ? data.buyer
-      : data.readers[__VU - 1];
-  const writer = senderSlot || buyerSlot;
-  if (writer && !writerToken) writerToken = requireSignIn(account);
-  const session = writer ? writerToken : readerToken;
-  if (!session) throw new Error('Missing warmed session');
+
+  const { token, email } = sessionFor(name, data);
+
   windowMs.add(Date.now());
+
   switch (name) {
     case 'profile':
     case 'extraTransferSlot':
     case 'extraPurchaseSlot':
-      readProfile(session, account.email);
+      readProfile(token, email);
       break;
+
     case 'offers': {
-      const response = readMarketplaceOffers(session);
+      const response = readMarketplaceOffers(token);
       const offers = jsonField(response, 'data.offers');
+
       if (Array.isArray(offers)) offerCount.add(offers.length);
       if (typeof response.body === 'string')
         offerLength.add(response.body.length);
       break;
     }
+
     case 'account':
-      readFinancialAccount(session);
+      readFinancialAccount(token);
       break;
+
     case 'history':
-      readTransactionHistory(session);
+      readTransactionHistory(token);
       break;
+
     case 'transfer':
       group('PERF-007 | Transfer funds', () => {
-        const response = transferFunds(session, data.recipientId, 1);
+        const response = transferFunds(token, data.recipientId, 1);
+
         const confirmed = check(response, {
           'transfer: status is 200': (r) => r.status === 200,
           'transfer: amount confirmed': (r) =>
             jsonField(r, 'data.success') === true &&
             jsonField(r, 'data.amount') === 1,
         });
+
         if (!confirmed) exec.test.abort('Unconfirmed transfer');
       });
       break;
+
     case 'purchase':
       group('PERF-008 | Buy field', () => {
         const offer = data.offers[index];
-        if (!confirmSale(buyOffer(session, offer.offerId), offer, data.buyerId))
+        const response = buyOffer(token, offer.offerId);
+
+        if (!confirmSale(response, offer, data.buyerId))
           exec.test.abort('Unconfirmed purchase');
       });
       break;
+
     default:
       exec.test.abort('Unknown mixed stream');
   }
+
   windowMs.add(Date.now());
 }
 
 export function teardown(data: Data) {
   if (!data) return;
+
   const sold = variant === 'b';
+
   group('Verify settled mixed workload', () => {
     const buyer = requireSignIn(data.buyer);
     const seller = requireSignIn(data.seller);
+
     readAccount(requireSignIn(data.sender), sold ? 0 : transfers, 'sender');
     readAccount(
       requireSignIn(data.recipient),
@@ -165,6 +201,7 @@ export function teardown(data: Data) {
     );
     readAccount(buyer, sold ? 0 : budget, 'buyer');
     readAccount(seller, sold ? budget : 0, 'seller');
+
     verifyFields(buyer, data.offers, sold);
     verifyFields(seller, data.offers, !sold);
   });

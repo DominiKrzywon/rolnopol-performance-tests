@@ -5,15 +5,19 @@ import { users } from '../tests/load/options.ts';
 
 export function percentile(samples, fraction) {
   const sorted = samples.map((p) => p.value).sort((a, b) => a - b);
+
   if (!sorted.length) return null;
+
   const i = (sorted.length - 1) * fraction;
   const low = sorted[Math.floor(i)];
+
   return low + (sorted[Math.ceil(i)] - low) * (i % 1);
 }
 
 function stats(reads, seconds) {
   const ok = reads.filter((p) => p.status === '200');
   const rejected = reads.filter((p) => p.status === '429');
+
   return {
     count: reads.length,
     accepted: ok.length,
@@ -36,6 +40,7 @@ export function analyze(samples, stages, metrics) {
   const reads = requests.filter((p) => operations.includes(p.operation));
   const checks = samples.filter((p) => p.metric === 'checks');
   const rejected = reads.filter((p) => p.status === '429');
+
   if (
     !start ||
     requests.length !== metrics.http_reqs.values.count ||
@@ -52,6 +57,7 @@ export function analyze(samples, stages, metrics) {
 
   const phases = {};
   let cursor = start;
+
   for (const { phase, seconds } of stages) {
     const end = cursor + seconds * 1000;
     const group = reads.filter((p) => p.time >= cursor && p.time < end);
@@ -69,6 +75,7 @@ export function analyze(samples, stages, metrics) {
     };
     cursor = end;
   }
+
   const base = phases.baseline;
   const recoveryStart = cursor - stages.at(-1).seconds * 1000;
   let recoverySeconds = null;
@@ -76,11 +83,13 @@ export function analyze(samples, stages, metrics) {
   let stableSince = null;
   let passingWindows = 0;
   let totalWindows = 0;
+
   for (let t = recoveryStart; t + 30000 <= cursor; t += 1000) {
     const window = (p) => p.time >= t && p.time < t + 30000;
     const current = stats(reads.filter(window), 30);
     const active = vus.filter(window);
     totalWindows++;
+
     const functional =
       active.length >= 28 &&
       active.every((p) => p.value === users) &&
@@ -88,6 +97,7 @@ export function analyze(samples, stages, metrics) {
       current.accepted === current.count &&
       !checks.some((p) => window(p) && !p.value);
     const offset = (t - recoveryStart) / 1000;
+
     if (functional) functionalSeconds ??= offset;
     if (
       functional &&
@@ -100,6 +110,7 @@ export function analyze(samples, stages, metrics) {
       passingWindows++;
     } else stableSince = null;
   }
+
   const failures = checks.filter((p) => !p.value).length;
   const valid =
     failures === 2 * rejected.length &&
@@ -111,6 +122,7 @@ export function analyze(samples, stages, metrics) {
     recoverySeconds !== null &&
     base.accepted === base.count &&
     base.count > 0;
+
   return {
     start,
     phases,
@@ -145,10 +157,13 @@ export function saveAnalysis(directory, stages, metrics, profile) {
 
 export function points(directory) {
   const file = resolve(directory, 'samples.jsonl');
+
   if (!existsSync(file)) return [];
+
   const lines = readFileSync(file, 'utf8').split('\n');
   // The writer can still be flushing the final line.
   lines.pop();
+
   return lines
     .filter(
       (line) =>
@@ -167,6 +182,7 @@ export function points(directory) {
 
 export function stopReason(samples, now, allRequests = false) {
   const requests = samples.filter((p) => p.metric === 'http_req_duration');
+
   if (
     requests.some(
       (p) =>
@@ -174,6 +190,7 @@ export function stopReason(samples, now, allRequests = false) {
     )
   )
     return 'Authentication failed';
+
   if (
     requests.length >= 3 &&
     requests.some(
@@ -185,7 +202,9 @@ export function stopReason(samples, now, allRequests = false) {
     )
   )
     return 'Three consecutive transport failures';
+
   const reads = allRequests ? requests : requests.filter((p) => p.phase);
+
   if (reads.length && (allRequests || now - reads[0].time >= 30000)) {
     const recent = reads.filter((p) => p.time > now - 30000);
     if (

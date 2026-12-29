@@ -9,6 +9,7 @@
   "scripts": {
     "monitoring:up": "docker compose -f compose.monitoring.yaml up -d --wait",
     "monitoring:down": "docker compose -f compose.monitoring.yaml down",
+    "test:infra": "node --test infrastructure/*.test.mjs",
     "test:monitor": "node infrastructure/smoke.mjs monitor",
     "test:writes": "node infrastructure/smoke.mjs writes",
     "test:mixed": "node infrastructure/smoke.mjs mixed",

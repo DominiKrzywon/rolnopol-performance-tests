@@ -24,11 +24,14 @@ export function setup() {
     sender: accounts[2 * index],
     recipient: accounts[2 * index + 1],
   }));
+
   for (const pair of pairs) {
     const token = signIn(pair.sender);
+
     if (!token || !fundUser(token, budget))
       throw new Error('Sender preparation failed');
   }
+
   return pairs;
 }
 
@@ -42,25 +45,34 @@ export default function (pairs: Pair[]) {
     const pair = pairs[__VU - 1];
     session = prepareTransferPair(pair.sender, pair.recipient, budget);
   }
+
   if (!session) return;
+
   const { sender, recipient, recipientId } = session;
+
   if (__ITER === 0) transferWindow.add(Date.now());
+
   group('PERF-007 | Transfer funds', () => {
     const response = transferFunds(sender, recipientId, amount);
+
     const success = check(response, {
       'transfer: status is 200': (r) => r.status === 200,
       'transfer: amount confirmed': (r) =>
         jsonField(r, 'data.success') === true &&
         jsonField(r, 'data.amount') === amount,
     });
+
     transferSuccessRate.add(success);
     successfulTransfers.add(success ? 1 : 0);
   });
+
   if (__ITER + 1 < rounds) {
     sleep(1);
     return;
   }
+
   transferWindow.add(Date.now());
+
   group('Verify final balances', () => {
     readAccount(sender, 0, 'sender');
     readAccount(recipient, budget, 'recipient');
@@ -75,6 +87,7 @@ export function handleSummary(data: {
   const seconds = window && (window.max - window.min) / 1000;
   const transferTps =
     seconds > 0 && completed === vus * rounds ? completed / seconds : null;
+
   return jsonSummary(__ENV.REPORT_NAME ?? `transfer-${profile}`, {
     ...data,
     transferTps,
