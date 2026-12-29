@@ -4,6 +4,46 @@ Use dedicated local or CI instances only. Run one workload at a time.
 
 [Local setup](#requirements) · [Browsing](#paced-browsing) · [Writes](#perf-007--transfer-funds) · [Mixed workload](#mixed-workload-pilot) · [Monitoring](#local-monitoring) · [GitHub Actions](#github-actions) · [Cloud export](#optional-grafana-cloud-export)
 
+## Optional offline diagnosis
+
+Use Node 26 on Windows with local Docker Desktop Linux containers (amd64,
+cgroup v2). Close other containers first. Never run this alongside k6.
+The [Stage 14 replay](STAGE_14.md) requires the original Stage 8 archives.
+Ordinary tests and fixture checks need no AI installation.
+
+One-time setup only, with internet access and about 3 GB of free storage.
+Skip this step if the pinned image and weights are already installed.
+The model is stored under ignored results. Keep it when cleaning reports.
+
+```powershell
+docker pull ghcr.io/ggml-org/llama.cpp@sha256:4224552e8c8a32dccb32d6344b54b28c1c473800d3946449ed1c4c10eb44a7b1
+New-Item -ItemType Directory -Force results/ai
+curl.exe -fsSL --limit-rate 12M -o results/ai/Qwen3-4B-Q4_K_M.gguf 'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf'
+```
+
+Run either command offline. The second includes the raised-limit control.
+
+```powershell
+npm run ai:explain -- spike-1798197334735
+npm run ai:explain -- spike-1798197334735 capacity-1798197613354
+```
+
+Read the table first. Inspect the latest `analysis.json` in
+`results/ai/<run-id>/` or `results/ai/pair/`. A successful command can
+still report skipped or rejected assistance. Only `accepted` indicates
+a validated selection, which may be an abstention. The model chooses
+from reviewed responses. Node renders the prose and numbers.
+Keep a copy before repeating a measurement.
+
+The fixed Docker Desktop pipe ignores remote contexts. Node streams and
+verifies the model SHA-256 before launch. The container checks network
+isolation, CPU and memory limits before inference. It has no project
+mount and sees only read-only weights and
+the numeric prompt. No model download or cloud fallback occurs at runtime.
+Allow 90 seconds for generation and 150 seconds for the Docker run.
+If cleanup reports `check-container`, inspect `docker ps` for
+`rolnopol-local-assistant` before retrying.
+
 ## Requirements
 
 - Node.js 26 and npm

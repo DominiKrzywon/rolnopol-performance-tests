@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Stage 13 complete.** The [portfolio](https://dominikrzywon.github.io/rolnopol-performance-tests/) is live. Stage 14 is optional and has not started.
+**Stage 14.2 complete.** The [portfolio](https://dominikrzywon.github.io/rolnopol-performance-tests/) is live. Next, build independent cases for [14.3](STAGE_14.md#143--measure-diagnostic-quality).
 
 On 2026-12-27 the public Pages index linked [attempt 1](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-1/report.html) and [attempt 3](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-3/report.html). Both returned HTTP 200. Both used browsing on b031ff9 with cloud export enabled. The newer diagnostic code still needs a fresh opted-in export.
 
@@ -13,6 +13,21 @@ Regenerated the current cloud dashboards locally (22 load panels and seven press
 3. Use the [case catalog](TEST_CASES.md) for scenario IDs, [test plan](TEST_PLAN.md) for verification, [coding standards](CODING_STANDARDS.md) for structure and [skills catalog](AGENT_SKILLS.md) for task-specific guidance.
 
 ## Current checkpoint
+
+### Stage 14.2 — Offline assistant
+
+Verified the [local commands](RUNNING.md#optional-offline-diagnosis) with
+two archived inputs and no new load. [Development results](STAGE_14.md#142--add-one-local-assistant)
+include three rejected pair classifications. Exclude both runs and their
+derivatives from independent evaluation. Keep inference manual.
+
+### Stage 14.1 — Offline replay
+
+On e5f3fe4 with local Stage 14.1 changes, Node 26.14.0 on Windows
+reproduced both [Stage 8 archives](reports/stress-and-spike.md) including
+phase and recovery data. Peak HTTP 200 counts were 200/480 and 480/480.
+See [replay commands](STAGE_14.md). No new load or model inference.
+Keep paid services and cloud export off.
 
 ### Infrastructure review — 2026-12-29
 
@@ -435,7 +450,7 @@ Store selected reports under stable run and attempt IDs. Rebuild the index from 
 | 11. Soak and breakpoint       | Define resource budgets, stop conditions and longer observations.                                                                                            | Evidence of stability or degradation, with safe termination and cleanup.                          |
 | 12. Baselines and regressions | Repeat comparable runs, measure variance and assess hosted versus dedicated runners.                                                                         | Versioned run metadata, comparison rules and reviewed latency thresholds.                         |
 | 13. Portfolio                 | Extend the Pages report index with verified results, diagrams and a diagnostic case study.                                                                   | Reproducible English walkthrough with measured evidence and limitations.                          |
-| 14. Optional AI               | Evaluate assisted interpretation against deterministic metrics and known cases.                                                                              | Document accuracy, costs and an opt-in workflow. Paid features stay disabled by default.          |
+| [14. Local AI](STAGE_14.md)   | Evaluate local diagnosis, test design, review and reporting against known cases.                                                                             | Compare accuracy, time and memory with a model-free workflow. No paid services.                   |
 
 ## Operating rules and handoff
 

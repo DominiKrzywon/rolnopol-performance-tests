@@ -7,9 +7,11 @@
     "node": "26.x"
   },
   "scripts": {
+    "ai:prepare": "node --max-old-space-size=128 --v8-pool-size=1 infrastructure/ai-prepare.mjs",
+    "ai:explain": "node --max-old-space-size=128 --v8-pool-size=1 infrastructure/ai-explain.mjs",
     "monitoring:up": "docker compose -f compose.monitoring.yaml up -d --wait",
     "monitoring:down": "docker compose -f compose.monitoring.yaml down",
-    "test:infra": "node --test infrastructure/*.test.mjs",
+    "test:infra": "node --test --test-concurrency=1 infrastructure/*.test.mjs",
     "test:monitor": "node infrastructure/smoke.mjs monitor",
     "test:writes": "node infrastructure/smoke.mjs writes",
     "test:mixed": "node infrastructure/smoke.mjs mixed",
