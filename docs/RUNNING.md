@@ -44,6 +44,25 @@ Allow 90 seconds for generation and 150 seconds for the Docker run.
 If cleanup reports `check-container`, inspect `docker ps` for
 `rolnopol-local-assistant` before retrying.
 
+### Offline evaluation
+
+Use the same installed image and local model. No k6 archives are needed.
+Run one command at a time. Development sends one six-row batch.
+Evaluation sends the same synthetic six-row batch three times in sequence.
+
+```powershell
+npm run ai:evaluate -- development
+npm run ai:evaluate -- evaluation
+```
+
+Inspect `results/ai/development.json` or `results/ai/evaluation.json`.
+Each command replaces the previous file for that split. Archive it before
+repeating. Check `complete` before interpreting the scores. Invalid output
+earns no correct decisions. Runtime failures stop the sequence. A null
+agreement count means three attempts were unavailable. Results are
+experimental and have no effect on k6, CI or the baseline policy.
+See the [pilot report](reports/local-ai.md) for scores and limitations.
+
 ## Requirements
 
 - Node.js 26 and npm

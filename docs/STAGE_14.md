@@ -1,6 +1,8 @@
 # Stage 14 — Local AI for performance testing
 
-**Status** — 14.1 and 14.2 implemented. Later steps are proposals.
+**Status** — Closed after the [diagnostic pilot](reports/local-ai.md).
+The original local model expansion below was retired. Stage 14.4
+instead delivered [six supervised Codex workflows](AGENT_SKILLS.md).
 Stages 1–13 are complete. No new load is needed for the initial evaluation.
 
 Can a local assistant help a reviewer choose the right next experiment
@@ -95,6 +97,10 @@ output and fallback. Host pressure was not deliberately induced.
 
 ## 14.3 — Measure diagnostic quality
 
+**Pilot failed.** See the [results and deviations](reports/local-ai.md)
+and [offline commands](RUNNING.md#offline-evaluation). The original
+evaluation plan follows.
+
 Build 12 reviewed cases, two per row. Use six for development and six
 unseen variants for evaluation. Keep related runs together when splitting.
 If independent evidence is unavailable, label synthetic variants and
@@ -126,6 +132,12 @@ If the pilot fails, retain the table and document where assistance failed.
 
 ## 14.4 — Extend assistance across the test lifecycle
 
+Implemented four project skills for design, bottleneck analysis,
+regression review and reporting. Extended the existing scenario review
+and metrics skills. The skills supply instructions to Codex without
+calling the local model. The following local model experiments remain
+archived proposals and were not performed.
+
 Evaluate each task independently on reviewed fixtures. Start with the first
 two. Keep generation separate from execution.
 
@@ -138,6 +150,10 @@ two. Keep generation separate from execution.
 | Draft a report             | Validated facts → English report draft and Polish mentoring notes                                                | Check every claim and limitation against source IDs. Measure editing time. Keep drafts private.                          |
 
 ## 14.5 — Verify and hand off
+
+Closed with the [case study](reports/local-ai.md), [run guide](RUNNING.md)
+and [skills catalog](AGENT_SKILLS.md). Keep the original checklist below
+for reproducibility.
 
 Use stub responses in `infrastructure/*.test.mjs` via `npm run test:infra`.
 Run typecheck, lint and format checks. Keep real inference manual and offline.

@@ -8,6 +8,8 @@ Grafana track the app and load generator separately.
 
 ## Findings from local experiments
 
+**[Why I kept automated AI diagnosis out of CI](docs/reports/local-ai.md)** — A local model repeated all six decisions across three attempts. Only one was correct. The case study follows the data from k6 to Docker and shows where the assistant failed. See also the [Codex workflows](docs/AGENT_SKILLS.md).
+
 | Question                                                                         | Observation                                                                                                                                            |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [Why did reads fail during a spike?](docs/reports/stress-and-spike.md)           | At eight virtual users, 200 of 480 reads succeeded. Raising only the API rate limit brought that to 480 of 480.                                        |

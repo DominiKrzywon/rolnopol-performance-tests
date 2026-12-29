@@ -1,6 +1,6 @@
 # Rolnopol performance engineering roadmap
 
-**Stage 14.2 complete.** The [portfolio](https://dominikrzywon.github.io/rolnopol-performance-tests/) is live. Next, build independent cases for [14.3](STAGE_14.md#143--measure-diagnostic-quality).
+**Stage 14 closed.** The [case study](reports/local-ai.md) explains why local diagnosis remains experimental. Use the [Codex skills](AGENT_SKILLS.md) for supervised performance engineering.
 
 On 2026-12-27 the public Pages index linked [attempt 1](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-1/report.html) and [attempt 3](https://dominikrzywon.github.io/rolnopol-performance-tests/runs/51767111775-3/report.html). Both returned HTTP 200. Both used browsing on b031ff9 with cloud export enabled. The newer diagnostic code still needs a fresh opted-in export.
 
@@ -13,6 +13,21 @@ Regenerated the current cloud dashboards locally (22 load panels and seven press
 3. Use the [case catalog](TEST_CASES.md) for scenario IDs, [test plan](TEST_PLAN.md) for verification, [coding standards](CODING_STANDARDS.md) for structure and [skills catalog](AGENT_SKILLS.md) for task-specific guidance.
 
 ## Current checkpoint
+
+### Stage 14 closeout — Codex workflows
+
+Retained the manual offline experiment for reproduction. No further
+local model development is planned. Extended run analysis and scenario
+review and added design, bottleneck, regression and reporting skills.
+The pilot measured Qwen classification only. Codex skill effectiveness
+has not been benchmarked. Resume with the next engineering question.
+
+### Stage 14.3 — Diagnostic evaluation
+
+On 730546c plus local changes the first synthetic batch scored 1/6.
+All six answers repeated twice. Missing metrics led to an unsupported
+claim. Keep deterministic reports as the default. No reviewer time study
+was run. Use fresh cases for any future prompt changes.
 
 ### Stage 14.2 — Offline assistant
 
